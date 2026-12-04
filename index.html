@@ -1,0 +1,2837 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Кот-Качок — 3D Тренировки, Игры и Копилка</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #060911;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    #app-shell {
+      max-width: 430px;
+      min-height: 100dvh;
+      margin: 0 auto;
+      background: linear-gradient(180deg, #0b1120 0%, #0f172a 100%);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 70px rgba(0, 0, 0, 0.85);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Cat Animations */
+    @keyframes catBreathe {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(-2.5px) scaleY(1.015); }
+    }
+    .cat-breathe {
+      animation: catBreathe 2.6s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    @keyframes catEat {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.05) rotate(-2.5deg); }
+      50% { transform: scale(0.98) rotate(2.5deg); }
+      75% { transform: scale(1.04) rotate(-1.5deg); }
+    }
+    .cat-eat-anim {
+      animation: catEat 0.45s ease-in-out 2;
+      transform-origin: center bottom;
+    }
+
+    @keyframes catFlex {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.08) translateY(-5px); }
+      65% { transform: scale(1.03) translateY(-2px); }
+      100% { transform: scale(1); }
+    }
+    .cat-flex-anim {
+      animation: catFlex 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: center bottom;
+    }
+
+    /* Fight Animations */
+    @keyframes catPunch {
+      0% { transform: translateX(0) scale(1); }
+      35% { transform: translateX(46px) scale(1.08) rotate(5deg); }
+      100% { transform: translateX(0) scale(1); }
+    }
+    .cat-punch-anim {
+      animation: catPunch 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes dogHit {
+      0% { transform: translateX(0); filter: brightness(1); }
+      25% { transform: translateX(18px) rotate(8deg); filter: brightness(2) saturate(2); }
+      50% { transform: translateX(-8px) rotate(-4deg); }
+      100% { transform: translateX(0); filter: brightness(1); }
+    }
+    .dog-hit-anim {
+      animation: dogHit 0.45s ease-out;
+    }
+
+    @keyframes dogDefeat {
+      0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+      100% { transform: translate(65px, 24px) rotate(78deg); opacity: 0.25; }
+    }
+    .dog-defeat-anim {
+      animation: dogDefeat 0.65s ease-in forwards;
+    }
+
+    @keyframes arenaShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 3px); }
+      40% { transform: translate(5px, -3px); }
+      60% { transform: translate(-3px, -2px); }
+      80% { transform: translate(3px, 2px); }
+    }
+    .arena-shake {
+      animation: arenaShake 0.32s ease-in-out;
+    }
+
+    /* Flame Animations */
+    @keyframes flameFlicker {
+      0%, 100% { transform: scale(1) rotate(-1.5deg); filter: brightness(1); }
+      33% { transform: scale(1.09, 1.13) rotate(2deg); filter: brightness(1.18); }
+      66% { transform: scale(0.96, 1.04) rotate(-1deg); filter: brightness(1.06); }
+    }
+    .flame-active {
+      animation: flameFlicker 1.05s ease-in-out infinite;
+      transform-origin: center bottom;
+    }
+
+    @keyframes emberPulse {
+      0%, 100% { opacity: 0.72; filter: drop-shadow(0 0 3px rgba(239, 68, 68, 0.4)); }
+      50% { opacity: 1; filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.75)); }
+    }
+    .ember-pulse {
+      animation: emberPulse 2.1s ease-in-out infinite;
+    }
+
+    /* Special Rank Badges */
+    .badge-schwarz {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 45%, #b45309 100%);
+      color: #1c1917;
+      border: 1px solid #fde047;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.55);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+    }
+
+    @keyframes rainbowShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .badge-velikiy {
+      background: linear-gradient(90deg, #ff2a54, #ff9900, #ffee00, #00ff88, #00c8ff, #a855f7, #ff2a54);
+      background-size: 300% 300%;
+      animation: rainbowShift 2.6s linear infinite;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 0 16px rgba(168, 85, 247, 0.75), 0 0 28px rgba(0, 200, 255, 0.45);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Basketball Animations */
+    #bball-player, #bball-defender {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body>
+  <div id="app-shell">
+
+    <!-- ==================== ONBOARDING SCREEN ==================== -->
+    <div id="onboarding-screen" class="hidden flex-1 flex flex-col justify-between p-6 bg-gradient-to-b from-slate-950 via-slate-900 to-indigo-950">
+      <div class="mt-3 text-center">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-2.5">
+          🐾 3D Тренировки • Игры • Копилка
+        </div>
+        <h1 class="text-3xl font-black tracking-tight text-white">Кот-Качок</h1>
+        <p class="text-slate-400 text-xs mt-1">Начинай с −3.0 см, качай рельеф, побеждай в играх и переезжай в элитный район!</p>
+      </div>
+
+      <!-- Live Skinny Cat Preview -->
+      <div class="my-3 flex justify-center">
+        <div class="w-44 h-44 rounded-3xl bg-slate-800/70 border border-slate-700/80 flex items-center justify-center shadow-inner relative overflow-hidden">
+          <svg id="onboarding-cat-preview" viewBox="0 0 220 220" class="w-44 h-44"></svg>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <div class="space-y-4">
+        <div>
+          <label for="cat-name-input" class="block text-sm font-bold text-slate-200 mb-1.5">Имя кота</label>
+          <input
+            id="cat-name-input"
+            type="text"
+            maxlength="18"
+            placeholder="Например: Барсик, Арни, Пекка..."
+            class="w-full px-4 py-3.5 rounded-2xl bg-slate-800/90 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 font-semibold text-base"
+          />
+          <p id="onboarding-name-error" class="hidden mt-1 text-xs text-rose-400 font-bold">Пожалуйста, впиши имя кота!</p>
+          <p class="mt-1.5 text-xs text-slate-400 flex items-center gap-1.5 font-medium">
+            <span>🔒</span> Имя сохраняется навсегда и его нельзя изменить.
+          </p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-bold text-slate-200 mb-2">Окрас шерсти</label>
+          <div id="color-picker-grid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+
+        <button
+          id="start-journey-btn"
+          class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 active:scale-[0.98] transition text-slate-950 font-black text-lg shadow-lg shadow-orange-500/25"
+        >
+          Начать путь! 💪
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== BAD ENDING SCREEN ==================== -->
+    <div id="bad-ending-screen" class="hidden flex-1 flex flex-col justify-between p-6 bg-gradient-to-b from-slate-950 via-rose-950/40 to-slate-950 text-center">
+      <div class="mt-4">
+        <span class="inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-bold mb-2">
+          30 дней без тренировок...
+        </span>
+        <h1 class="text-3xl font-black text-white">Кот ушёл от нас...</h1>
+        <p class="text-slate-300 text-sm mt-2 leading-relaxed">
+          Ты кормил <span id="bad-ending-cat-name" class="font-bold text-amber-300">кота</span>, но не тренировался целый месяц. Все мышцы превратились в огромный живот, и он ушёл пить сок и есть чипсы.
+        </p>
+      </div>
+
+      <div class="my-4 flex flex-col items-center">
+        <div class="relative bg-white text-slate-900 font-bold text-sm px-4 py-2.5 rounded-2xl shadow-xl mb-3 max-w-[270px]">
+          «Зачем мне эти тренировки? Мне и так норм...»
+          <div class="w-3.5 h-3.5 bg-white rotate-45 absolute -bottom-1.5 left-1/2 -translate-x-1/2"></div>
+        </div>
+        <svg id="bad-ending-svg" viewBox="0 0 260 220" class="w-64 h-56 drop-shadow-2xl"></svg>
+      </div>
+
+      <button
+        id="adopt-new-cat-btn"
+        class="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 active:scale-[0.98] transition text-slate-950 font-black text-base shadow-lg shadow-emerald-500/25"
+      >
+        Взять нового кота и начать заново 🐾
+      </button>
+    </div>
+
+    <!-- ==================== MAIN APP INTERFACE ==================== -->
+    <div id="main-app" class="hidden flex-1 flex flex-col min-h-[100dvh]">
+      <!-- Top Sticky Header -->
+      <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800/80 px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button
+            id="open-settings-btn"
+            aria-label="Настройки"
+            class="w-9 h-9 shrink-0 rounded-xl bg-slate-800/90 border border-slate-700/70 flex items-center justify-center text-slate-300 hover:text-white active:scale-95 transition"
+          >
+            ⚙️
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <h2 id="header-cat-name" class="font-extrabold text-sm text-white leading-tight truncate max-w-[115px]">Кот</h2>
+              <span id="header-cat-badge" class="text-[10px] font-black px-2 py-0.5 rounded-md bg-slate-800 text-amber-300 border border-slate-700 tracking-wide">Худой</span>
+            </div>
+            <p id="header-date-label" class="text-[10px] text-slate-400 font-medium mt-0.5"></p>
+          </div>
+        </div>
+
+        <!-- Top-Right Streak Flame -->
+        <button
+          id="flame-info-btn"
+          class="shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-2xl bg-slate-800/90 border border-slate-700/80 active:scale-95 transition"
+          title="Огонёк винстрика"
+        >
+          <div id="flame-icon-wrap" class="w-6 h-6 flex items-center justify-center"></div>
+          <div class="text-right leading-none">
+            <div id="flame-streak-num" class="text-sm font-black text-white">0</div>
+            <div id="flame-streak-sub" class="text-[9px] text-slate-400 font-semibold">стрик</div>
+          </div>
+        </button>
+      </header>
+
+      <!-- Scrollable Content -->
+      <main class="flex-1 overflow-y-auto no-scrollbar pb-24">
+
+        <!-- ========== TAB 1: КОТ (ГЛАВНАЯ) ========== -->
+        <section id="tab-home" class="p-3.5 space-y-3.5">
+          <!-- 3D WebGL Stage + Layered Anatomical SVG Cat -->
+          <div id="hero-stage" class="relative rounded-3xl overflow-hidden border border-slate-700/80 shadow-2xl bg-slate-950 aspect-[380/285] w-full">
+            <canvas id="three-bg-canvas" class="absolute inset-0 w-full h-full block"></canvas>
+
+            <!-- Top Overlay Chips -->
+            <div class="absolute top-2.5 left-2.5 z-20 flex items-center gap-1.5 bg-slate-950/70 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15">
+              <span id="scene-time-icon" class="text-xs">☀️</span>
+              <span id="scene-home-name" class="text-[11px] font-bold text-slate-100">Коробка у стены</span>
+            </div>
+            <div class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1 bg-slate-950/70 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15">
+              <span class="text-xs">💪</span>
+              <span id="scene-muscle-badge" class="text-[11px] font-extrabold text-amber-300">-3.0 см</span>
+            </div>
+
+            <!-- Night Flame Glow Ambient Overlay -->
+            <div id="night-flame-overlay" class="absolute inset-0 pointer-events-none z-10 transition-opacity duration-500 opacity-0"></div>
+
+            <!-- Anatomical SVG Cat Layered Over 3D Floor -->
+            <svg id="main-cat-svg" viewBox="0 0 380 285" class="absolute inset-0 w-full h-full pointer-events-none z-20"></svg>
+          </div>
+
+          <!-- Quick Stats Row -->
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-slate-800/75 border border-slate-700/60 rounded-2xl p-2.5 text-center">
+              <div class="text-[10px] text-slate-400 font-semibold">Мышцы</div>
+              <div id="stat-muscle" class="text-base font-black text-amber-400 mt-0.5">-3.0 см</div>
+              <div class="w-full bg-slate-900 h-1.5 rounded-full mt-1.5 overflow-hidden">
+                <div id="stat-muscle-bar" class="h-full bg-gradient-to-r from-amber-500 to-orange-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="bg-slate-800/75 border border-slate-700/60 rounded-2xl p-2.5 text-center">
+              <div class="text-[10px] text-slate-400 font-semibold">Баллы</div>
+              <div id="stat-points" class="text-base font-black text-emerald-400 mt-0.5">0 ⭐</div>
+              <div class="text-[10px] text-slate-500 font-medium mt-1">Магазин</div>
+            </div>
+            <div class="bg-slate-800/75 border border-slate-700/60 rounded-2xl p-2.5 text-center">
+              <div class="text-[10px] text-slate-400 font-semibold">Курочки</div>
+              <div id="stat-chicken" class="text-base font-black text-orange-300 mt-0.5">3 🍗</div>
+              <div class="text-[10px] text-slate-500 font-medium mt-1">В запасе</div>
+            </div>
+          </div>
+
+          <!-- Monthly Miss Limit Bar -->
+          <div id="monthly-miss-banner" class="bg-slate-800/70 border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs">
+            <span class="text-slate-300 font-semibold">Пропуски в этом месяце:</span>
+            <span id="monthly-miss-counter" class="font-black text-emerald-400">0 / 3</span>
+          </div>
+
+          <!-- Daily Check-in Card -->
+          <div class="bg-slate-800/80 border border-slate-700/80 rounded-3xl p-4 space-y-3 shadow-lg">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-extrabold text-white">Сделал ли ты тренировку сегодня?</h3>
+                <p id="daily-status-sub" class="text-[11px] text-slate-400 mt-0.5 leading-snug">
+                  Покорми курочкой перед тренировкой (+0.1 см). Голодная тренировка сжигает мышцы!
+                </p>
+              </div>
+              <span id="daily-step-pill" class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                Шаг 1/2
+              </span>
+            </div>
+            <div id="daily-actions-area" class="space-y-2"></div>
+          </div>
+
+          <!-- Cat Status & Vascularity Info -->
+          <div class="bg-slate-800/55 border border-slate-700/50 rounded-2xl p-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div id="status-emoji" class="w-10 h-10 rounded-xl bg-slate-900 flex items-center justify-center text-xl">🐱</div>
+              <div>
+                <div class="text-[10px] text-slate-400 font-semibold">Состояние • Рельеф</div>
+                <div id="status-title" class="text-xs font-bold text-white">Худой молодой кот</div>
+                <div id="status-veins-sub" class="text-[10px] text-sky-400 font-semibold">Тренировок: 0 / 60</div>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] text-slate-400">Копилка</div>
+              <div id="home-savings-mini" class="text-sm font-extrabold text-emerald-400">0 ₽</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== TAB 2: КАЛЕНДАРЬ ========== -->
+        <section id="tab-calendar" class="hidden p-3.5 space-y-3.5">
+          <!-- Purple Winstreak Banner -->
+          <div class="rounded-3xl p-4 bg-gradient-to-r from-purple-900/70 via-fuchsia-900/40 to-slate-900 border border-purple-500/50 shadow-lg shadow-purple-500/15">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-2xl bg-purple-500/25 border border-purple-400/50 flex items-center justify-center text-xl">🔥</div>
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-purple-300">Винстрик огонька</div>
+                <div id="cal-streak-banner-text" class="text-xs font-bold text-white mt-0.5">
+                  Сделай 3 тренировки подряд, чтобы зажечь огонёк!
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-800/80 border border-slate-700/70 rounded-3xl p-4">
+            <div class="flex items-center justify-between mb-3.5">
+              <button id="cal-prev-btn" class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-300 active:scale-95">◀</button>
+              <h3 id="cal-month-title" class="text-base font-extrabold text-white capitalize">Месяц</h3>
+              <button id="cal-next-btn" class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-300 active:scale-95">▶</button>
+            </div>
+
+            <div class="grid grid-cols-7 gap-1 text-center mb-2">
+              <span class="text-[11px] font-bold text-slate-400">Пн</span>
+              <span class="text-[11px] font-bold text-slate-400">Вт</span>
+              <span class="text-[11px] font-bold text-slate-400">Ср</span>
+              <span class="text-[11px] font-bold text-slate-400">Чт</span>
+              <span class="text-[11px] font-bold text-slate-400">Пт</span>
+              <span class="text-[11px] font-bold text-rose-400/80">Сб</span>
+              <span class="text-[11px] font-bold text-rose-400/80">Вс</span>
+            </div>
+
+            <div id="cal-days-grid" class="grid grid-cols-7 gap-1.5"></div>
+
+            <div class="mt-4 pt-3 border-t border-slate-700/60 flex flex-wrap gap-x-3.5 gap-y-1.5 text-[11px] text-slate-300">
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-500 shadow-[0_0_6px_#a855f7]"></span>Винстрик огонька</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Тренировка</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Только покормил</div>
+              <div class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Пропуск</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="bg-slate-800/70 border border-slate-700/60 rounded-2xl p-3 text-center">
+              <div class="text-[10px] text-slate-400">Тренировок</div>
+              <div id="cal-stat-total" class="text-xl font-black text-emerald-400 mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-800/70 border border-slate-700/60 rounded-2xl p-3 text-center">
+              <div class="text-[10px] text-slate-400">Макс. стрик</div>
+              <div id="cal-stat-maxstreak" class="text-xl font-black text-purple-400 mt-0.5">0</div>
+            </div>
+            <div class="bg-slate-800/70 border border-slate-700/60 rounded-2xl p-3 text-center">
+              <div class="text-[10px] text-slate-400">Пропуски (мес)</div>
+              <div id="cal-stat-missed-month" class="text-xl font-black text-rose-400 mt-0.5">0/3</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== TAB 3: ИГРЫ (БОЙ + БАСКЕТБОЛ) ========== -->
+        <section id="tab-games" class="hidden p-3.5 space-y-3.5">
+          <!-- Sub-game Switcher -->
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-900/90 p-1.5 rounded-2xl border border-slate-800">
+            <button id="subgame-btn-fight" class="py-2.5 rounded-xl text-xs font-extrabold transition bg-amber-500 text-slate-950 shadow">
+              🥊 Бой с псами
+            </button>
+            <button id="subgame-btn-bball" class="py-2.5 rounded-xl text-xs font-extrabold transition text-slate-400">
+              🏀 Баскетбол
+            </button>
+          </div>
+
+          <!-- SUBGAME 1: FIGHT (15 LEVELS) -->
+          <div id="subgame-fight" class="space-y-3">
+            <div class="bg-slate-800/80 border border-slate-700/70 rounded-3xl p-3.5 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-rose-400 font-bold">Уличная арена (15 уровней)</div>
+                <h3 id="fight-level-title" class="text-base font-black text-white">Уровень 1 / 15: Дворовый щенок</h3>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] text-slate-400">Награда</div>
+                <div id="fight-reward-badge" class="text-sm font-black text-emerald-400">+2 ⭐</div>
+              </div>
+            </div>
+
+            <!-- 15 Level Selector Pills -->
+            <div id="fight-levels-row" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+
+            <!-- Fight Arena with Left Power Bar -->
+            <div id="fight-arena-box" class="relative rounded-3xl overflow-hidden border border-slate-700/80 bg-gradient-to-b from-slate-900 via-indigo-950/60 to-slate-950 p-3 shadow-2xl">
+              <div class="flex items-stretch gap-3 h-[230px]">
+                <!-- Left Oscillating Power Bar (0% to 100%) -->
+                <div class="w-12 shrink-0 flex flex-col items-center justify-between py-1">
+                  <span class="text-[10px] font-black text-emerald-400">100%</span>
+                  <div class="relative w-5 flex-1 my-1.5 rounded-full bg-slate-900 border border-slate-700 overflow-hidden shadow-inner">
+                    <div class="absolute inset-0 bg-gradient-to-t from-rose-600 via-amber-400 to-emerald-400 opacity-35"></div>
+                    <div id="power-bar-fill" class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-rose-500 via-amber-400 to-emerald-400" style="height: 50%"></div>
+                    <div id="power-bar-marker" class="absolute left-0 right-0 h-2 bg-white shadow-[0_0_10px_#ffffff] rounded-full" style="bottom: calc(50% - 4px)"></div>
+                  </div>
+                  <span class="text-[10px] font-black text-rose-400">0%</span>
+                </div>
+
+                <!-- Arena Stage -->
+                <div class="relative flex-1 rounded-2xl bg-slate-950/70 border border-slate-800 overflow-hidden flex flex-col justify-between p-2.5">
+                  <div class="flex items-center justify-between text-[11px] z-10">
+                    <span class="font-bold text-amber-300">Мышцы: <strong id="fight-cat-muscles">0.0 см</strong></span>
+                    <span class="font-bold text-rose-400">Сила пса: <strong id="fight-dog-hp">1.0</strong></span>
+                  </div>
+
+                  <svg id="fight-scene-svg" viewBox="0 0 300 175" class="w-full h-full"></svg>
+
+                  <div class="bg-slate-900/90 border border-slate-700/70 rounded-xl px-2.5 py-1.5 flex items-center justify-between text-[11px] z-10">
+                    <span class="text-slate-300">Удар (<strong id="fight-live-pct" class="text-white">50%</strong>):</span>
+                    <span id="fight-live-power" class="font-black text-amber-400">0.0 силы</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button
+              id="fight-strike-btn"
+              class="w-full py-4 rounded-2xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 hover:brightness-110 active:scale-[0.98] transition text-white font-black text-lg shadow-lg shadow-rose-600/30 tracking-wide"
+            >
+              🥊 УДАР!
+            </button>
+
+            <div id="fight-result-card" class="hidden bg-slate-800/80 border border-slate-700 rounded-2xl p-3.5 text-center space-y-1">
+              <div id="fight-result-title" class="text-sm font-black text-white"></div>
+              <div id="fight-result-desc" class="text-xs text-slate-300"></div>
+            </div>
+          </div>
+
+          <!-- SUBGAME 2: BASKETBALL 1v1 -->
+          <div id="subgame-bball" class="hidden space-y-3">
+            <div class="bg-slate-800/80 border border-slate-700/70 rounded-3xl p-3.5 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] uppercase tracking-wider text-orange-400 font-bold">Стритбол 1 на 1</div>
+                <h3 class="text-base font-black text-white">Обойди защитника и забей!</h3>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] text-slate-400">За гол</div>
+                <div class="text-sm font-black text-emerald-400">+1 ⭐</div>
+              </div>
+            </div>
+
+            <!-- Scoreboard -->
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-slate-800/75 border border-slate-700/60 rounded-2xl p-2.5 text-center">
+                <div class="text-[10px] text-slate-400 font-semibold">Забито мячей</div>
+                <div id="bball-scored-num" class="text-lg font-black text-emerald-400">0 🏀</div>
+              </div>
+              <div class="bg-slate-800/75 border border-slate-700/60 rounded-2xl p-2.5 text-center">
+                <div class="text-[10px] text-slate-400 font-semibold">Блоков защитника</div>
+                <div id="bball-blocked-num" class="text-lg font-black text-rose-400">0 ✋</div>
+              </div>
+            </div>
+
+            <!-- Interactive Basketball Court SVG -->
+            <div class="relative rounded-3xl overflow-hidden border border-slate-700/80 bg-gradient-to-b from-slate-900 via-slate-800 to-amber-950/40 shadow-2xl">
+              <svg id="bball-court-svg" viewBox="0 0 360 250" class="w-full h-auto block"></svg>
+            </div>
+
+            <!-- Left / Right Dribble Controls -->
+            <div class="grid grid-cols-2 gap-2.5">
+              <button
+                id="bball-left-btn"
+                class="py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-blue-500 active:scale-[0.97] transition text-white font-black text-sm shadow-lg shadow-blue-600/25"
+              >
+                ⬅️ Обойти слева
+              </button>
+              <button
+                id="bball-right-btn"
+                class="py-4 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 active:scale-[0.97] transition text-slate-950 font-black text-sm shadow-lg shadow-orange-500/25"
+              >
+                Обойти справа ➡️
+              </button>
+            </div>
+
+            <div id="bball-result-card" class="bg-slate-800/80 border border-slate-700 rounded-2xl p-3 text-center">
+              <div id="bball-result-text" class="text-xs font-bold text-slate-300">
+                Выбери сторону прохода! Если защитник прыгнет в другую — мяч в кольце (+1 ⭐).
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========== TAB 4: МАГАЗИН ========== -->
+        <section id="tab-shop" class="hidden p-3.5 space-y-4">
+          <div class="bg-gradient-to-r from-emerald-500/20 to-teal-500/10 border border-emerald-500/30 rounded-3xl p-4 flex items-center justify-between">
+            <div>
+              <div class="text-xs text-emerald-200/80 font-semibold">Твои баллы</div>
+              <div id="shop-points-display" class="text-2xl font-black text-white mt-0.5">0 ⭐</div>
+            </div>
+            <div class="text-right text-[11px] text-slate-300 max-w-[175px]">
+              Тренировка / Гол: <span class="text-emerald-300 font-bold">+1 ⭐</span><br/>
+              Победа над псом: <span class="text-amber-300 font-bold">+2 ⭐</span>
+            </div>
+          </div>
+
+          <!-- Food -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider px-1">Еда для роста мышц</h3>
+            <div class="bg-slate-800/80 border border-slate-700/70 rounded-3xl p-3.5 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-2xl bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-2xl">🍗</div>
+                <div>
+                  <div class="font-extrabold text-white text-sm">2 Курочки</div>
+                  <div class="text-[11px] text-slate-400">В запасе: <span id="shop-chicken-count" class="text-amber-300 font-bold">3</span> шт.</div>
+                </div>
+              </div>
+              <button id="buy-chicken-btn" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-95 transition text-slate-950 font-black text-sm shrink-0">
+                1 ⭐
+              </button>
+            </div>
+          </div>
+
+          <!-- Athletic Clothes (6 items, all > 10 points) -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider">Спортивная одежда</h3>
+              <span id="shop-clothes-unlock-badge" class="text-[11px] font-bold text-amber-300">0 / 7 тренировок</span>
+            </div>
+            <div id="shop-shirts-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Footwear (Nike SB Dunk Low "Fog") -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold text-slate-400 uppercase tracking-wider px-1">Обувь (отдельный слот)</h3>
+            <div id="shop-shoes-list" class="space-y-2.5"></div>
+          </div>
+        </section>
+
+        <!-- ========== TAB 5: КОПИЛКА ========== -->
+        <section id="tab-savings" class="hidden p-3.5 space-y-3.5">
+          <div class="bg-gradient-to-br from-indigo-600/30 via-slate-800 to-slate-900 border border-indigo-500/30 rounded-3xl p-5 text-center shadow-xl">
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">Копилка (реальные деньги)</div>
+            <div id="savings-balance-big" class="text-4xl font-black text-white mt-1.5 tracking-tight">0 ₽</div>
+            <div id="savings-next-goal-text" class="text-xs text-slate-300 mt-2">
+              До переезда в квартирку: <span class="font-bold text-amber-300">5 000 ₽</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-800/80 border border-slate-700/70 rounded-3xl p-4 space-y-3">
+            <label for="savings-amount-input" class="block text-xs font-bold text-slate-300">Введите сумму (₽)</label>
+            <input
+              id="savings-amount-input"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              placeholder="Например: 5000"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-900 border border-slate-700 text-white font-bold text-lg focus:outline-none focus:border-emerald-400"
+            />
+            <!-- Quick Add Buttons (+100, +500, +1000) -->
+            <div class="grid grid-cols-3 gap-2">
+              <button data-quick-add="100" class="quick-add-btn py-2 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold text-xs active:scale-95">+100 ₽</button>
+              <button data-quick-add="500" class="quick-add-btn py-2 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold text-xs active:scale-95">+500 ₽</button>
+              <button data-quick-add="1000" class="quick-add-btn py-2 rounded-xl bg-slate-900 border border-slate-700 text-emerald-300 font-bold text-xs active:scale-95">+1 000 ₽</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="savings-add-btn" class="py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 transition text-slate-950 font-black text-sm">
+                + Положить
+              </button>
+              <button id="savings-sub-btn" class="py-3 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 active:scale-95 transition text-rose-300 font-extrabold text-sm">
+                − Вычесть
+              </button>
+            </div>
+            <button id="savings-set-btn" class="w-full py-2.5 rounded-2xl bg-slate-700/70 hover:bg-slate-700 active:scale-95 transition text-slate-200 font-bold text-xs">
+              Вписать как текущую сумму в реальности
+            </button>
+          </div>
+
+          <div class="bg-slate-800/80 border border-slate-700/70 rounded-3xl p-4 space-y-2.5">
+            <h3 class="text-sm font-extrabold text-white">3D Жильё кота 🏠</h3>
+            <div id="savings-roadmap" class="space-y-2"></div>
+          </div>
+
+          <div class="bg-slate-800/80 border border-slate-700/70 rounded-3xl p-4 space-y-2">
+            <h3 class="text-sm font-extrabold text-white">История операций</h3>
+            <div id="savings-history-list" class="space-y-1.5 text-xs"></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- 5-Tab Bottom Navigation Bar -->
+      <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-30 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 px-1.5 py-1.5 grid grid-cols-5 gap-1">
+        <button data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+          <span class="text-lg leading-none">🐱</span>
+          <span class="text-[10px] font-bold mt-1">Кот</span>
+        </button>
+        <button data-tab="calendar" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+          <span class="text-lg leading-none">📅</span>
+          <span class="text-[10px] font-bold mt-1">Календарь</span>
+        </button>
+        <button data-tab="games" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+          <span class="text-lg leading-none">🎮</span>
+          <span class="text-[10px] font-bold mt-1">Игры</span>
+        </button>
+        <button data-tab="shop" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+          <span class="text-lg leading-none">🛍️</span>
+          <span class="text-[10px] font-bold mt-1">Магазин</span>
+        </button>
+        <button data-tab="savings" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition">
+          <span class="text-lg leading-none">💰</span>
+          <span class="text-[10px] font-bold mt-1">Копилка</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ==================== SETTINGS MODAL (STRICT UTC+5, NO SKIP/TOGGLE) ==================== -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-black text-white">Настройки</h3>
+          <button id="close-settings-btn" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+        </div>
+
+        <div class="bg-slate-800/80 rounded-2xl p-3.5 text-xs space-y-2 text-slate-300">
+          <div class="flex justify-between"><span>Имя кота (навсегда):</span> <strong id="modal-cat-name" class="text-white"></strong></div>
+          <div class="flex justify-between"><span>Время (МСК+2 / UTC+5):</span> <strong id="modal-utc5-time" class="text-amber-300"></strong></div>
+          <div class="flex justify-between"><span>Время суток:</span> <strong id="modal-day-status" class="text-sky-300"></strong></div>
+          <div class="flex justify-between"><span>Всего тренировок:</span> <strong id="modal-workouts" class="text-emerald-400"></strong></div>
+        </div>
+
+        <div class="pt-1 border-t border-slate-800">
+          <button
+            id="request-reset-btn"
+            class="w-full py-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-400 font-extrabold text-xs active:scale-95 transition"
+          >
+            🗑️ Сбросить весь прогресс
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== CONFIRM RESET MODAL ==================== -->
+    <div id="confirm-reset-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[340px] bg-slate-900 border border-rose-500/40 rounded-3xl p-5 space-y-4 text-center shadow-2xl">
+        <div class="text-3xl">⚠️</div>
+        <h3 class="text-lg font-black text-white">Точно сбросить всё?</h3>
+        <p class="text-xs text-slate-400">Кот, его имя, мышцы, стрик, одежда, кроссовки, победы и копилка будут удалены навсегда.</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="cancel-reset-btn" class="py-2.5 rounded-2xl bg-slate-800 text-slate-200 font-bold text-sm">Отмена</button>
+          <button id="confirm-reset-btn" class="py-2.5 rounded-2xl bg-rose-500 text-white font-extrabold text-sm">Да, сбросить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== FLAME INFO MODAL ==================== -->
+    <div id="flame-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-3 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-black text-white">🔥 Ночное свечение Огонька</h3>
+          <button id="close-flame-btn" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold">✕</button>
+        </div>
+        <div class="space-y-2 text-xs text-slate-300">
+          <div class="p-2.5 rounded-xl bg-slate-800/80 flex items-center gap-2.5">
+            <span class="text-lg">🔴</span>
+            <div><strong class="text-rose-400">3–9 дней:</strong> Красный огонь (красное свечение ночью)</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-800/80 flex items-center gap-2.5">
+            <span class="text-lg">🟠</span>
+            <div><strong class="text-amber-400">10–19 дней:</strong> Красно-жёлтое тёплое свечение ночью</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-800/80 flex items-center gap-2.5">
+            <span class="text-lg">🟣</span>
+            <div><strong class="text-purple-400">20–29 дней:</strong> Фиолетовое свечение ночью</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-800/80 flex items-center gap-2.5">
+            <span class="text-lg">🔵</span>
+            <div><strong class="text-sky-300">30+ дней:</strong> Яркое синее свечение освещает весь 3D-дом (+1 ⭐ каждые 3 дня!)</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * Кот-Качок (Финальная версия) — 3D Шейдеры, 60-дневный порог, Игры, Dunk Fog
+     *************************************************************************/
+    const STORAGE_KEY = 'cat_gym_final_state';
+    const LEGACY_KEYS = ['cat_gym_v2_state', 'cat_gym_v1_state'];
+
+    const FUR_COLORS = [
+      { id: 'ginger', name: 'Рыжий', main: '#f97316', dark: '#c2410c', light: '#fed7aa', vein: '#7c2d12', striped: false },
+      { id: 'gray', name: 'Серый', main: '#94a3b8', dark: '#475569', light: '#e2e8f0', vein: '#334155', striped: false },
+      { id: 'black', name: 'Чёрный', main: '#27272a', dark: '#09090b', light: '#52525b', vein: '#71717a', striped: false },
+      { id: 'white', name: 'Белый', main: '#f1f5f9', dark: '#94a3b8', light: '#ffffff', vein: '#64748b', striped: false },
+      { id: 'striped', name: 'Полосатый', main: '#d97706', dark: '#78350f', light: '#fde68a', vein: '#451a03', striped: true }
+    ];
+
+    const SHIRT_ITEMS = [
+      {
+        id: 'black_tank',
+        name: 'Чёрная майка с черепом',
+        desc: 'Плотная посадка, крупный белый череп и «The rocking chair makes you stronger»',
+        price: 12,
+        icon: '☠️',
+        badgeColor: 'bg-zinc-900 border-zinc-600 text-white'
+      },
+      {
+        id: 'blue_tshirt',
+        name: 'Синяя футболка «the bitch»',
+        desc: 'Насыщенно-синяя, крупная надпись «the bitch» песчаного цвета',
+        price: 12,
+        icon: '👕',
+        badgeColor: 'bg-blue-600 border-blue-400 text-white'
+      },
+      {
+        id: 'venom_rashguard',
+        name: 'Компрессионка «Venom»',
+        desc: 'Чёрный рашгард с неоново-зелёными анатомическими вставками',
+        price: 14,
+        icon: '🐍',
+        badgeColor: 'bg-zinc-950 border-emerald-400 text-emerald-400'
+      },
+      {
+        id: 'track_90s',
+        name: 'Олимпийка «90s Track»',
+        desc: 'Бордово-чёрная мастерка на молнии с белыми лампасами на плечах',
+        price: 15,
+        icon: '🧥',
+        badgeColor: 'bg-rose-950 border-rose-500 text-rose-200'
+      },
+      {
+        id: 'jersey_23',
+        name: 'Баскетбольная джерси «23 Elite»',
+        desc: 'Чёрно-золотая спортивная майка с крупным номером 23',
+        price: 16,
+        icon: '🏀',
+        badgeColor: 'bg-zinc-900 border-amber-400 text-amber-300'
+      },
+      {
+        id: 'street_hoodie',
+        name: 'Спортивное худи «Street Pro»',
+        desc: 'Тёмно-графитовое атлетичное худи без рукавов с капюшоном',
+        price: 18,
+        icon: '🥷',
+        badgeColor: 'bg-slate-800 border-slate-500 text-slate-200'
+      }
+    ];
+
+    const SHOE_ITEMS = [
+      {
+        id: 'nike_dunk_fog',
+        name: 'Nike SB Dunk Low «Fog»',
+        desc: 'Матовая чёрная замша, светло-серый свуш и янтарно-жёлтая подошва Gum',
+        price: 15
+      }
+    ];
+
+    const HOME_TIERS = [
+      { id: 0, min: 0, name: 'Коробка у кирпичной стены', short: 'Коробка у стены', icon: '📦' },
+      { id: 1, min: 5000, name: 'Маленькая квартирка', short: 'Квартирка', icon: '🏢' },
+      { id: 2, min: 20000, name: 'Вилла с бассейном', short: 'Вилла', icon: '🏡' },
+      { id: 3, min: 50000, name: 'Элитный район', short: 'Элитный район', icon: '🏙️' }
+    ];
+
+    const DOG_LEVELS = [
+      { level: 1,  name: 'Дворовый щенок',       hp: 1.0,  scale: 0.74, color: '#b45309', dark: '#78350f' },
+      { level: 2,  name: 'Рыжий бродяга',        hp: 2.0,  scale: 0.78, color: '#c2410c', dark: '#7c2d12' },
+      { level: 3,  name: 'Серый пёс',            hp: 3.5,  scale: 0.82, color: '#64748b', dark: '#334155' },
+      { level: 4,  name: 'Злой бульдог',         hp: 5.5,  scale: 0.86, color: '#92400e', dark: '#451a03' },
+      { level: 5,  name: 'Цепной сторож',        hp: 7.5,  scale: 0.90, color: '#475569', dark: '#1e293b' },
+      { level: 6,  name: 'Бойцовый питбуль',     hp: 10.0, scale: 0.94, color: '#57534e', dark: '#292524' },
+      { level: 7,  name: 'Чёрный ротвейлер',     hp: 12.5, scale: 0.98, color: '#27272a', dark: '#09090b' },
+      { level: 8,  name: 'Гроза подворотни',     hp: 15.0, scale: 1.02, color: '#7f1d1d', dark: '#450a0a' },
+      { level: 9,  name: 'Стальной доберман',    hp: 18.0, scale: 1.06, color: '#1e293b', dark: '#0f172a' },
+      { level: 10, name: 'Вожак стаи',           hp: 21.0, scale: 1.10, color: '#312e81', dark: '#1e1b4b' },
+      { level: 11, name: 'Мега-Волкодав',        hp: 24.0, scale: 1.14, color: '#3f3f46', dark: '#18181b' },
+      { level: 12, name: 'Алабай-Тяжеловес',     hp: 27.0, scale: 1.18, color: '#78350f', dark: '#451a03' },
+      { level: 13, name: 'Железный Клык',        hp: 30.0, scale: 1.22, color: '#1e1b4b', dark: '#09090b' },
+      { level: 14, name: 'Король Промзоны',      hp: 34.0, scale: 1.26, color: '#4c0519', dark: '#1f020a' },
+      { level: 15, name: 'Цербер Района (БОСС)', hp: 38.0, scale: 1.32, color: '#18181b', dark: '#dc2626' }
+    ];
+
+    function createDefaultState() {
+      return {
+        initialized: false,
+        catName: '',
+        furColor: 'ginger',
+        muscles: -3.0,
+        fat: 0,
+        fatMissedDays: 0,
+        consecutiveMissed: 0,
+        isEmaciated: false,
+        catLeft: false,
+        points: 0,
+        chickens: 3,
+        totalWorkouts: 0,
+        streak: 0,
+        maxStreak: 0,
+        flameWasActive: false,
+        isEmber: false,
+        ownedClothes: [],
+        equippedShirt: null,
+        equippedShoes: null,
+        money: 0,
+        savingsHistory: [],
+        calendar: {}, // 'YYYY-MM-DD': 'done' | 'fed_only' | 'missed'
+        fedTodayDate: null,
+        lastActiveDate: null,
+        dogLevel: 1,
+        defeatedDogLevels: [],
+        bballScored: 0,
+        bballBlocked: 0
+      };
+    }
+
+    let state = createDefaultState();
+    let currentTab = 'home';
+    let currentSubgame = 'fight'; // 'fight' | 'bball'
+    let selectedOnboardingColor = 'ginger';
+    let calViewYear = 2026;
+    let calViewMonth = 0;
+
+    // Fight Minigame Runtime
+    let fightPowerPct = 50;
+    let fightPowerDir = 1;
+    let fightRunning = false;
+    let fightRafId = null;
+    let fightCooldown = false;
+
+    // Basketball Runtime
+    let bballBusy = false;
+
+    /*************************************************************************
+     * Строгое реальное время UTC+5 (МСК+2) и LocalStorage с миграцией
+     *************************************************************************/
+    function getUTC5Now() {
+      const now = new Date();
+      // Сдвигаем UTC время ровно на +5 часов
+      return new Date(now.getTime() + 5 * 60 * 60 * 1000);
+    }
+
+    function getUTC5Components() {
+      const d = getUTC5Now();
+      return {
+        year: d.getUTCFullYear(),
+        month: d.getUTCMonth(),
+        day: d.getUTCDate(),
+        hours: d.getUTCHours(),
+        minutes: d.getUTCMinutes(),
+        weekday: d.getUTCDay()
+      };
+    }
+
+    function isNightTime() {
+      const { hours, minutes } = getUTC5Components();
+      // Ночь: 22:00 – 06:00; День: 06:01 – 21:59
+      if (hours >= 22 || hours < 6) return true;
+      if (hours === 6 && minutes === 0) return true;
+      return false;
+    }
+
+    function formatDateKey(y, m, d) {
+      return `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+
+    function getTodayKey() {
+      const { year, month, day } = getUTC5Components();
+      return formatDateKey(year, month, day);
+    }
+
+    function parseDateKey(key) {
+      const [y, m, d] = key.split('-').map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    }
+
+    function formatRubles(num) {
+      return new Intl.NumberFormat('ru-RU').format(Math.round(num)) + ' ₽';
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.error('Ошибка сохранения:', e);
+      }
+    }
+
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          for (const k of LEGACY_KEYS) {
+            const leg = localStorage.getItem(k);
+            if (leg) { raw = leg; break; }
+          }
+        }
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...createDefaultState(), ...parsed };
+          // Миграция окраса и кроссовок со старых версий
+          if (state.furColor === 'siamese') state.furColor = 'striped';
+          if (state.equippedShoes === 'nike_dunk_sb') state.equippedShoes = 'nike_dunk_fog';
+          if (Array.isArray(state.ownedClothes)) {
+            state.ownedClothes = state.ownedClothes.map(id => id === 'nike_dunk_sb' ? 'nike_dunk_fog' : id);
+          }
+          saveState();
+        }
+      } catch (e) {
+        state = createDefaultState();
+      }
+    }
+
+    function getMonthlyMissCount(year, month) {
+      const prefix = `${year}-${String(month + 1).padStart(2, '0')}-`;
+      let count = 0;
+      for (const [k, v] of Object.entries(state.calendar)) {
+        if (k.startsWith(prefix) && (v === 'missed' || v === 'fed_only')) {
+          count++;
+        }
+      }
+      return count;
+    }
+
+    /*************************************************************************
+     * Синхронизация прошедших дней + лимит 3 пропуска в месяц
+     *************************************************************************/
+    function processElapsedDays() {
+      if (!state.initialized || state.catLeft) return;
+      const todayKey = getTodayKey();
+      if (!state.lastActiveDate) {
+        state.lastActiveDate = todayKey;
+        saveState();
+        return;
+      }
+      if (state.lastActiveDate === todayKey) return;
+
+      const lastDate = parseDateKey(state.lastActiveDate);
+      const todayDate = parseDateKey(todayKey);
+      const diffDays = Math.floor((todayDate.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
+      if (diffDays <= 0) return;
+
+      for (let i = 0; i < diffDays; i++) {
+        const d = new Date(lastDate.getTime() + i * 24 * 60 * 60 * 1000);
+        const y = d.getUTCFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
+        const key = formatDateKey(y, m, day);
+        const status = state.calendar[key];
+        if (status === 'done') continue;
+
+        const wasFedOnly = (status === 'fed_only') || (state.fedTodayDate === key);
+        if (wasFedOnly) {
+          state.calendar[key] = 'fed_only';
+          state.fat = Math.min(30, state.fat + 1);
+          state.fatMissedDays += 1;
+          state.isEmaciated = false;
+          // Только кормил без тренировки -> -0.5 см мышц уходят в жир
+          state.muscles = Number(Math.max(-6.0, state.muscles - 0.5).toFixed(1));
+        } else {
+          state.calendar[key] = 'missed';
+          if (state.fat > 0) state.fatMissedDays += 1;
+          // Проверка лимита 3 пропусков за этот календарный месяц
+          const monthMisses = getMonthlyMissCount(y, m);
+          const penalty = monthMisses > 3 ? 2.0 : 1.0;
+          state.muscles = Number(Math.max(-6.0, state.muscles - penalty).toFixed(1));
+        }
+
+        state.consecutiveMissed += 1;
+        if (state.streak >= 3 || state.flameWasActive) {
+          state.isEmber = true;
+        }
+        state.streak = 0;
+
+        if (state.consecutiveMissed >= 30 && state.fat === 0) {
+          state.muscles = -5.0;
+          state.isEmaciated = true;
+        }
+        if (state.fatMissedDays >= 30 && state.fat > 0) {
+          state.catLeft = true;
+          break;
+        }
+      }
+
+      state.lastActiveDate = todayKey;
+      saveState();
+    }
+
+    /*************************************************************************
+     * Three.js 3D WebGL Сцена + Кастомные GLSL Шейдеры (Небо, Вода, Свет Огонька)
+     *************************************************************************/
+    const threeEngine = {
+      renderer: null,
+      scene: null,
+      camera: null,
+      skyMat: null,
+      waterMat: null,
+      ambientLight: null,
+      sunLight: null,
+      flameLight: null,
+      nightLampLight: null,
+      worldGroup: null,
+      palms: [],
+      currentTierId: -1,
+      clock: null,
+
+      init() {
+        const canvas = document.getElementById('three-bg-canvas');
+        if (!canvas || typeof THREE === 'undefined') return;
+
+        try {
+          this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          this.scene = new THREE.Scene();
+          this.camera = new THREE.PerspectiveCamera(44, 380 / 285, 0.1, 200);
+          this.camera.position.set(0, 2.35, 7.6);
+          this.camera.lookAt(0, 1.35, 0);
+          this.clock = new THREE.Clock();
+
+          // GLSL Sky Dome Shader
+          const skyGeo = new THREE.SphereGeometry(65, 32, 24);
+          this.skyMat = new THREE.ShaderMaterial({
+            side: THREE.BackSide,
+            depthWrite: false,
+            uniforms: {
+              uTime: { value: 0 },
+              uNight: { value: 0 },
+              uFlameColor: { value: new THREE.Color(0x000000) },
+              uFlameStrength: { value: 0 }
+            },
+            vertexShader: `
+              varying vec3 vWorldPos;
+              void main() {
+                vec4 wp = modelMatrix * vec4(position, 1.0);
+                vWorldPos = wp.xyz;
+                gl_Position = projectionMatrix * viewMatrix * wp;
+              }
+            `,
+            fragmentShader: `
+              uniform float uTime;
+              uniform float uNight;
+              uniform vec3 uFlameColor;
+              uniform float uFlameStrength;
+              varying vec3 vWorldPos;
+
+              float hash(vec2 p) {
+                return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+              }
+              float noise(vec2 p) {
+                vec2 i = floor(p);
+                vec2 f = fract(p);
+                f = f * f * (3.0 - 2.0 * f);
+                return mix(
+                  mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                  mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
+                  f.y
+                );
+              }
+
+              void main() {
+                vec3 dir = normalize(vWorldPos);
+                float h = clamp(dir.y * 0.9 + 0.15, 0.0, 1.0);
+
+                // Day sky gradient
+                vec3 dayLow = vec3(0.58, 0.84, 0.99);
+                vec3 dayHigh = vec3(0.08, 0.36, 0.82);
+                vec3 dayCol = mix(dayLow, dayHigh, pow(h, 0.65));
+
+                float c = noise(dir.xz / (abs(dir.y) + 0.25) * 2.2 + vec2(uTime * 0.03, 0.0));
+                float clouds = smoothstep(0.55, 0.85, c) * smoothstep(0.05, 0.35, dir.y);
+                dayCol = mix(dayCol, vec3(1.0, 0.99, 0.96), clouds * 0.55);
+
+                vec3 sunDir = normalize(vec3(0.45, 0.42, -0.78));
+                float sunAmt = max(dot(dir, sunDir), 0.0);
+                dayCol += vec3(1.0, 0.92, 0.65) * pow(sunAmt, 42.0) * 1.1;
+                dayCol += vec3(1.0, 0.85, 0.5) * pow(sunAmt, 6.0) * 0.22;
+
+                // Night sky gradient
+                vec3 nightLow = vec3(0.04, 0.06, 0.16);
+                vec3 nightHigh = vec3(0.01, 0.02, 0.06);
+                vec3 nightCol = mix(nightLow, nightHigh, pow(h, 0.6));
+
+                vec3 moonDir = normalize(vec3(-0.42, 0.44, -0.79));
+                float moonAmt = max(dot(dir, moonDir), 0.0);
+                nightCol += vec3(0.85, 0.92, 1.0) * smoothstep(0.996, 0.999, moonAmt) * 1.2;
+                nightCol += vec3(0.35, 0.55, 0.95) * pow(moonAmt, 14.0) * 0.28;
+
+                vec2 starUV = floor(dir.xz / (abs(dir.y) + 0.18) * 55.0);
+                float s = hash(starUV);
+                if (s > 0.992 && dir.y > 0.05) {
+                  float twinkle = 0.6 + 0.4 * sin(uTime * 3.0 + s * 100.0);
+                  nightCol += vec3(0.95, 0.97, 1.0) * twinkle;
+                }
+
+                nightCol += uFlameColor * uFlameStrength * (1.0 - h) * 0.28;
+
+                gl_FragColor = vec4(mix(dayCol, nightCol, uNight), 1.0);
+              }
+            `
+          });
+          this.scene.add(new THREE.Mesh(skyGeo, this.skyMat));
+
+          this.ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+          this.scene.add(this.ambientLight);
+
+          this.sunLight = new THREE.DirectionalLight(0xfff5e0, 1.1);
+          this.sunLight.position.set(6, 10, 6);
+          this.scene.add(this.sunLight);
+
+          this.flameLight = new THREE.PointLight(0x38bdf8, 0, 26, 1.4);
+          this.flameLight.position.set(1.8, 3.2, 3.2);
+          this.scene.add(this.flameLight);
+
+          this.nightLampLight = new THREE.PointLight(0xffcc77, 0, 14, 1.5);
+          this.nightLampLight.position.set(-3.2, 3.6, 1.2);
+          this.scene.add(this.nightLampLight);
+
+          this.worldGroup = new THREE.Group();
+          this.scene.add(this.worldGroup);
+
+          this.resize();
+          window.addEventListener('resize', () => this.resize());
+          this.animate();
+        } catch (err) {
+          console.error('Three.js init error:', err);
+        }
+      },
+
+      resize() {
+        const container = document.getElementById('hero-stage');
+        if (!container || !this.renderer || !this.camera) return;
+        const w = container.clientWidth || 380;
+        const h = container.clientHeight || 285;
+        this.renderer.setSize(w, h, false);
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+      },
+
+      createBrickTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256; c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#5c1d18';
+        ctx.fillRect(0, 0, 256, 256);
+        const rows = 8, cols = 4;
+        const bw = 256 / cols, bh = 256 / rows;
+        for (let r = 0; r < rows; r++) {
+          const offset = (r % 2) * (bw / 2);
+          for (let col = -1; col <= cols; col++) {
+            const shade = 110 + Math.floor(Math.random() * 35);
+            ctx.fillStyle = `rgb(${shade}, ${Math.floor(shade * 0.28)}, ${Math.floor(shade * 0.22)})`;
+            ctx.fillRect(col * bw + offset + 3, r * bh + 3, bw - 6, bh - 6);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 2);
+        return tex;
+      },
+
+      buildTierScene(tierId) {
+        if (!this.worldGroup || this.currentTierId === tierId) return;
+        this.currentTierId = tierId;
+        this.palms = [];
+        this.waterMat = null;
+
+        while (this.worldGroup.children.length > 0) {
+          this.worldGroup.remove(this.worldGroup.children[0]);
+        }
+
+        if (tierId === 0) {
+          // 0: Коробка у кирпичной стены
+          const brickTex = this.createBrickTexture();
+          const wallMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.88 });
+          const backWall = new THREE.Mesh(new THREE.BoxGeometry(10, 6.5, 0.5), wallMat);
+          backWall.position.set(-1.2, 3.0, -2.5);
+          this.worldGroup.add(backWall);
+
+          const sideWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.5, 6), wallMat);
+          sideWall.position.set(-5.8, 3.0, 0.2);
+          this.worldGroup.add(sideWall);
+
+          const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(24, 18),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.25 })
+          );
+          floor.rotation.x = -Math.PI / 2;
+          this.worldGroup.add(floor);
+
+          const boxMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.9 });
+          const box = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.5, 1.8), boxMat);
+          box.position.set(-2.5, 0.75, -0.8);
+          box.rotation.y = 0.22;
+          this.worldGroup.add(box);
+
+          const flap = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 0.9), new THREE.MeshStandardMaterial({ color: 0xd97706 }));
+          flap.position.set(-2.5, 1.55, -0.35);
+          flap.rotation.set(-0.35, 0.22, 0);
+          this.worldGroup.add(flap);
+
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 4.4, 10), new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6 }));
+          pole.position.set(3.2, 2.2, -1.6);
+          this.worldGroup.add(pole);
+          const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+          bulb.position.set(3.2, 4.4, -1.6);
+          this.worldGroup.add(bulb);
+          this.nightLampLight.position.set(3.2, 4.1, -1.2);
+        } else if (tierId === 1) {
+          // 1: Уютная маленькая квартирка (ламинат, окно, диван, лампа)
+          const woodFloor = new THREE.Mesh(
+            new THREE.PlaneGeometry(16, 12),
+            new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.55 })
+          );
+          woodFloor.rotation.x = -Math.PI / 2;
+          this.worldGroup.add(woodFloor);
+
+          const rug = new THREE.Mesh(
+            new THREE.CylinderGeometry(2.4, 2.4, 0.04, 32),
+            new THREE.MeshStandardMaterial({ color: 0x0f766e, roughness: 0.95 })
+          );
+          rug.position.set(0, 0.02, 0.4);
+          this.worldGroup.add(rug);
+
+          const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.85 });
+          const leftWall = new THREE.Mesh(new THREE.BoxGeometry(4.5, 6, 0.4), wallMat);
+          leftWall.position.set(-4.3, 3, -2.6);
+          this.worldGroup.add(leftWall);
+
+          const rightWall = new THREE.Mesh(new THREE.BoxGeometry(4.5, 6, 0.4), wallMat);
+          rightWall.position.set(4.3, 3, -2.6);
+          this.worldGroup.add(rightWall);
+
+          const topWall = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.8, 0.4), wallMat);
+          topWall.position.set(0, 5.1, -2.6);
+          this.worldGroup.add(topWall);
+
+          const botWall = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.4, 0.4), wallMat);
+          botWall.position.set(0, 0.7, -2.6);
+          this.worldGroup.add(botWall);
+
+          // Диван
+          const sofaMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.85 });
+          const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.65, 1.1), sofaMat);
+          sofaSeat.position.set(-2.9, 0.35, -1.6);
+          this.worldGroup.add(sofaSeat);
+          const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.8, 0.25), sofaMat);
+          sofaBack.position.set(-2.9, 0.9, -2.05);
+          this.worldGroup.add(sofaBack);
+
+          // Торшер
+          const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.2, 10), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7 }));
+          stand.position.set(2.9, 1.6, -1.6);
+          this.worldGroup.add(stand);
+          const shade = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.75, 16, 1, true), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0x78350f, side: THREE.DoubleSide }));
+          shade.position.set(2.9, 3.3, -1.6);
+          this.worldGroup.add(shade);
+          this.nightLampLight.position.set(2.9, 3.0, -1.3);
+        } else if (tierId === 2) {
+          // 2: Вилла с шейдерным бассейном и пальмами
+          const deck = new THREE.Mesh(
+            new THREE.BoxGeometry(20, 0.4, 12),
+            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 })
+          );
+          deck.position.set(0, -0.2, 0);
+          this.worldGroup.add(deck);
+
+          const villa = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.8, 3.2), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 }));
+          villa.position.set(-2.6, 1.9, -3.2);
+          this.worldGroup.add(villa);
+
+          const roof = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.28, 3.8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+          roof.position.set(-2.6, 3.9, -3.1);
+          this.worldGroup.add(roof);
+
+          const glass = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.6, 2.4),
+            new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, roughness: 0.1, metalness: 0.5 })
+          );
+          glass.position.set(-2.6, 1.8, -1.58);
+          this.worldGroup.add(glass);
+
+          this.waterMat = new THREE.ShaderMaterial({
+            uniforms: { uTime: { value: 0 }, uNight: { value: 0 } },
+            vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+            fragmentShader: `
+              uniform float uTime; uniform float uNight; varying vec2 vUv;
+              void main() {
+                float w1 = sin(vUv.x * 22.0 + uTime * 2.5) * cos(vUv.y * 16.0 - uTime * 1.8);
+                float w2 = sin((vUv.x + vUv.y) * 28.0 - uTime * 3.1);
+                float shimmer = smoothstep(0.55, 0.98, (w1 + w2) * 0.5 + 0.5);
+                vec3 dayWater = mix(vec3(0.02, 0.58, 0.88), vec3(0.55, 0.92, 1.0), shimmer * 0.65);
+                vec3 nightWater = mix(vec3(0.02, 0.16, 0.36), vec3(0.22, 0.65, 0.95), shimmer * 0.7);
+                gl_FragColor = vec4(mix(dayWater, nightWater, uNight), 1.0);
+              }
+            `
+          });
+          const pool = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 3.4), this.waterMat);
+          pool.rotation.x = -Math.PI / 2;
+          pool.position.set(2.8, 0.03, -0.6);
+          this.worldGroup.add(pool);
+
+          const palmGroup = new THREE.Group();
+          palmGroup.position.set(3.8, 0, -2.8);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+          trunk.position.y = 2.1;
+          palmGroup.add(trunk);
+          const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+          for (let i = 0; i < 6; i++) {
+            const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.35, 2.2, 5), leafMat);
+            leaf.position.y = 4.1;
+            leaf.rotation.z = 1.15;
+            leaf.rotation.y = (i / 6) * Math.PI * 2;
+            palmGroup.add(leaf);
+          }
+          this.worldGroup.add(palmGroup);
+          this.palms.push(palmGroup);
+          this.nightLampLight.position.set(-2.6, 2.4, -1.0);
+        } else {
+          // 3: Элитный район / Пентхаус
+          const marble = new THREE.Mesh(
+            new THREE.PlaneGeometry(18, 12),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.14, metalness: 0.55 })
+          );
+          marble.rotation.x = -Math.PI / 2;
+          this.worldGroup.add(marble);
+
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(14, 0.08, 0.08), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2 }));
+          rail.position.set(0, 1.0, -2.5);
+          this.worldGroup.add(rail);
+
+          const bSpecs = [
+            { x: -5.5, w: 1.8, h: 7.5, z: -8.5 },
+            { x: -3.0, w: 2.0, h: 9.5, z: -9.5 },
+            { x: 0.2, w: 1.7, h: 6.5, z: -10.0 },
+            { x: 3.1, w: 2.1, h: 10.2, z: -9.0 },
+            { x: 5.8, w: 1.9, h: 8.0, z: -8.2 }
+          ];
+          bSpecs.forEach((b, idx) => {
+            const bMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(b.w, b.h, 1.8),
+              new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.6 })
+            );
+            bMesh.position.set(b.x, b.h / 2 - 1.5, b.z);
+            this.worldGroup.add(bMesh);
+
+            const neon = new THREE.Mesh(
+              new THREE.BoxGeometry(b.w + 0.06, 0.14, 1.86),
+              new THREE.MeshBasicMaterial({ color: idx % 2 === 0 ? 0x38bdf8 : 0xfbbf24 })
+            );
+            neon.position.set(b.x, b.h - 1.6, b.z);
+            this.worldGroup.add(neon);
+          });
+
+          const glowBar = new THREE.Mesh(new THREE.BoxGeometry(8, 0.05, 0.12), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+          glowBar.position.set(0, 0.03, -2.3);
+          this.worldGroup.add(glowBar);
+          this.nightLampLight.position.set(0, 2.8, -1.0);
+        }
+      },
+
+      updateLighting() {
+        if (!this.skyMat) return;
+        const night = isNightTime();
+        this.skyMat.uniforms.uNight.value = night ? 1.0 : 0.0;
+        if (this.waterMat) this.waterMat.uniforms.uNight.value = night ? 1.0 : 0.0;
+
+        const overlay = document.getElementById('night-flame-overlay');
+        const catSvg = document.getElementById('main-cat-svg');
+
+        if (!night) {
+          this.ambientLight.intensity = 0.85;
+          this.sunLight.intensity = 1.15;
+          this.flameLight.intensity = 0;
+          this.nightLampLight.intensity = 0;
+          this.skyMat.uniforms.uFlameStrength.value = 0;
+          if (overlay) overlay.style.opacity = '0';
+          if (catSvg) catSvg.style.filter = 'drop-shadow(0 8px 12px rgba(0,0,0,0.45))';
+          return;
+        }
+
+        // Ночное освещение от огонька стрика
+        this.ambientLight.intensity = 0.24;
+        this.sunLight.intensity = 0.18;
+        this.nightLampLight.intensity = 0.85;
+
+        let fColor = 0x000000, fInt = 0, fCss = '', rimCss = 'drop-shadow(0 6px 14px rgba(0,0,0,0.75))';
+
+        if (state.streak >= 30) {
+          fColor = 0x38bdf8;
+          fInt = 4.5;
+          this.ambientLight.intensity = 0.54;
+          fCss = 'radial-gradient(circle at 75% 25%, rgba(56,189,248,0.36), rgba(14,165,233,0.12) 60%, transparent 100%)';
+          rimCss = 'drop-shadow(0 0 18px rgba(56,189,248,0.75))';
+        } else if (state.streak >= 20) {
+          fColor = 0xa855f7;
+          fInt = 2.6;
+          fCss = 'radial-gradient(circle at 75% 25%, rgba(168,85,247,0.28), transparent 70%)';
+          rimCss = 'drop-shadow(0 0 14px rgba(168,85,247,0.65))';
+        } else if (state.streak >= 10) {
+          fColor = 0xf97316;
+          fInt = 2.1;
+          fCss = 'radial-gradient(circle at 75% 25%, rgba(249,115,22,0.25), transparent 70%)';
+          rimCss = 'drop-shadow(0 0 12px rgba(251,146,60,0.6))';
+        } else if (state.streak >= 3) {
+          fColor = 0xef4444;
+          fInt = 1.7;
+          fCss = 'radial-gradient(circle at 75% 25%, rgba(239,68,68,0.24), transparent 70%)';
+          rimCss = 'drop-shadow(0 0 10px rgba(239,68,68,0.55))';
+        }
+
+        this.flameLight.color.setHex(fColor);
+        this.flameLight.intensity = fInt;
+        this.skyMat.uniforms.uFlameColor.value.setHex(fColor);
+        this.skyMat.uniforms.uFlameStrength.value = fInt > 0 ? Math.min(1, fInt / 3.5) : 0;
+
+        if (overlay) {
+          overlay.style.background = fCss;
+          overlay.style.opacity = fInt > 0 ? '1' : '0';
+        }
+        if (catSvg) catSvg.style.filter = rimCss;
+      },
+
+      animate() {
+        requestAnimationFrame(() => this.animate());
+        if (!this.renderer || !this.scene || !this.camera) return;
+        const t = this.clock.getElapsedTime();
+
+        if (this.skyMat) this.skyMat.uniforms.uTime.value = t;
+        if (this.waterMat) this.waterMat.uniforms.uTime.value = t;
+
+        this.camera.position.x = Math.sin(t * 0.45) * 0.38;
+        this.camera.position.y = 2.35 + Math.cos(t * 0.35) * 0.09;
+        this.camera.lookAt(0, 1.35, 0);
+
+        this.palms.forEach(p => { p.rotation.z = Math.sin(t * 1.4) * 0.04; });
+
+        if (this.flameLight && this.flameLight.intensity > 0) {
+          const base = state.streak >= 30 ? 4.5 : (state.streak >= 20 ? 2.6 : (state.streak >= 10 ? 2.1 : 1.7));
+          this.flameLight.intensity = base + Math.sin(t * 9.0) * 0.22;
+        }
+
+        this.renderer.render(this.scene, this.camera);
+      }
+    };
+
+    /*************************************************************************
+     * Точная SVG-иконка Nike SB Dunk Low «Fog» (для магазина и лап кота)
+     *************************************************************************/
+    function buildDunkFogCardSVG() {
+      return `
+        <svg viewBox="0 0 64 42" class="w-12 h-12">
+          <!-- Black Suede Upper -->
+          <path d="M8,24 L12,12 L24,14 L34,20 C44,21 53,23 55,29 L8,29 Z" fill="#18181b" stroke="#09090b" stroke-width="1.4" stroke-linejoin="round"/>
+          <!-- Subtle Suede Stitching -->
+          <path d="M13,17 L22,18 L28,24" stroke="#3f3f46" stroke-width="0.9" stroke-dasharray="2 1.5" fill="none"/>
+          <!-- Black Laces -->
+          <line x1="25" y1="15" x2="29" y2="18" stroke="#09090b" stroke-width="2" stroke-linecap="round"/>
+          <line x1="29" y1="17" x2="33" y2="20" stroke="#09090b" stroke-width="2" stroke-linecap="round"/>
+          <!-- Light Grey Nike Swoosh (#c0cad4) -->
+          <path d="M16,25 Q26,27 40,21 Q29,23.5 18,22 Z" fill="#c0cad4"/>
+          <!-- Black Midsole (#111114) -->
+          <rect x="7" y="28.5" width="49" height="4.8" rx="1.8" fill="#111114" stroke="#27272a" stroke-width="0.8"/>
+          <!-- Amber-Yellow Gum Outsole (#e5a93c) -->
+          <path d="M7,33 L56,33 L55,36.2 C55,36.8 54,37 53,37 L9,37 C8,37 7,36.5 7,35.8 Z" fill="#e5a93c"/>
+        </svg>
+      `;
+    }
+
+    /*************************************************************************
+     * Анатомический SVG-Кот (Порог ширины 60 дней, рельеф, 6 видов одежды, Dunk Fog)
+     *************************************************************************/
+    function getFurPalette(colorId) {
+      return FUR_COLORS.find(c => c.id === colorId) || FUR_COLORS[0];
+    }
+
+    function buildAnatomicalCatSVG(opts) {
+      const {
+        furColor = 'ginger',
+        muscles = -3.0,
+        fat = 0,
+        totalWorkouts = 0,
+        isEmaciated = false,
+        equippedShirt = null,
+        equippedShoes = null,
+        cx = 190,
+        baseY = 252,
+        scale = 1,
+        uid = 'main'
+      } = opts;
+
+      const pal = getFurPalette(furColor);
+
+      // Порог ширины: ширина растёт плавно первые 60 тренировок (до 1.0), после 60 дней НЕ растёт!
+      const workoutWidthRatio = Math.min(1, totalWorkouts / 60);
+      const muscleWidthRatio = Math.min(1, Math.max(0, (muscles + 3.0) / 9.0));
+      const sizeRatio = Math.min(1, workoutWidthRatio * 0.65 + muscleWidthRatio * 0.35);
+
+      const skinnyFactor = muscles < 0 ? Math.min(1, Math.abs(muscles) / 3.5) : 0;
+      const em = isEmaciated ? 0.76 : (1 - skinnyFactor * 0.22);
+
+      // После 60 дня растёт ТОЛЬКО рельефность и вены!
+      const veinLevel = totalWorkouts > 60
+        ? Math.min(1, 0.45 + (totalWorkouts - 60) / 30)
+        : Math.max(0, (totalWorkouts - 20) / 60);
+      const defLevel = Math.min(1, Math.max(0, totalWorkouts / 60) + (totalWorkouts > 60 ? 0.35 : 0));
+
+      // Жир: растёт ТОЛЬКО живот!
+      const fatRatio = Math.min(1, Math.max(0, fat / 8));
+      const fatShrink = 1 - fatRatio * 0.25;
+
+      const shoulderW = (23 + sizeRatio * 34) * em * fatShrink;
+      const waistW = (16 + sizeRatio * 12 + fatRatio * 36) * em;
+      const torsoH = 66 + sizeRatio * 11;
+      const hipY = baseY - 58;
+      const shoulderY = hipY - torsoH;
+      const chestY = shoulderY + torsoH * 0.35;
+      const headR = 23 + fatRatio * 2;
+      const headY = shoulderY - headR + 5;
+
+      const thighW = (11 + sizeRatio * 12) * em;
+      const calfW = (8 + sizeRatio * 8) * em;
+      const legSpread = Math.max(15, waistW * 0.56);
+
+      const deltR = (9 + sizeRatio * 15) * em * fatShrink;
+      const bicepW = (8 + sizeRatio * 12) * em * fatShrink;
+      const forearmW = (6.5 + sizeRatio * 8.5) * em * fatShrink;
+
+      const bellyBulge = fatRatio * 28;
+      const torsoPath = `
+        M ${cx - shoulderW} ${shoulderY + 6}
+        Q ${cx} ${shoulderY - 6} ${cx + shoulderW} ${shoulderY + 6}
+        C ${cx + shoulderW + 4} ${chestY + 10}, ${cx + waistW + bellyBulge} ${hipY - 12}, ${cx + waistW * 0.85} ${hipY + 8}
+        Q ${cx} ${hipY + 16 + bellyBulge * 0.4} ${cx - waistW * 0.85} ${hipY + 8}
+        C ${cx - waistW - bellyBulge} ${hipY - 12}, ${cx - shoulderW - 4} ${chestY + 10}, ${cx - shoulderW} ${shoulderY + 6}
+        Z
+      `;
+
+      // Полосы для полосатого кота
+      const stripesSVG = pal.striped ? `
+        <g stroke="${pal.dark}" stroke-width="2.4" opacity="0.55" stroke-linecap="round">
+          <line x1="${cx - 6}" y1="${headY - 19}" x2="${cx - 4}" y2="${headY - 12}"/>
+          <line x1="${cx}" y1="${headY - 21}" x2="${cx}" y2="${headY - 13}"/>
+          <line x1="${cx + 6}" y1="${headY - 19}" x2="${cx + 4}" y2="${headY - 12}"/>
+        </g>
+      ` : '';
+
+      // Лицо
+      let eyesSVG = `
+        <circle cx="${cx - 8.5}" cy="${headY - 2}" r="3.2" fill="#0f172a"/>
+        <circle cx="${cx + 8.5}" cy="${headY - 2}" r="3.2" fill="#0f172a"/>
+        <circle cx="${cx - 7.5}" cy="${headY - 3.2}" r="1.1" fill="#ffffff"/>
+        <circle cx="${cx + 9.5}" cy="${headY - 3.2}" r="1.1" fill="#ffffff"/>
+      `;
+      let mouthSVG = `<path d="M${cx - 5} ${headY + 8} Q${cx} ${headY + 12} ${cx + 5} ${headY + 8}" stroke="#0f172a" stroke-width="2" fill="none" stroke-linecap="round"/>`;
+      if (muscles >= 3) {
+        eyesSVG += `
+          <line x1="${cx - 14}" y1="${headY - 8}" x2="${cx - 5}" y2="${headY - 5.5}" stroke="${pal.dark}" stroke-width="2.6" stroke-linecap="round"/>
+          <line x1="${cx + 14}" y1="${headY - 8}" x2="${cx + 5}" y2="${headY - 5.5}" stroke="${pal.dark}" stroke-width="2.6" stroke-linecap="round"/>
+        `;
+        mouthSVG = `<path d="M${cx - 7} ${headY + 7} Q${cx} ${headY + 13} ${cx + 8} ${headY + 6}" stroke="#0f172a" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+      }
+
+      // Рёбра (если худой)
+      let ribsSVG = '';
+      if (!equippedShirt && muscles <= -2.0 && fat === 0) {
+        ribsSVG = `
+          <g stroke="${pal.dark}" stroke-width="1.3" opacity="0.45" fill="none">
+            <path d="M${cx - 12} ${chestY + 4} Q${cx - 6} ${chestY + 7} ${cx - 2} ${chestY + 5}"/>
+            <path d="M${cx + 12} ${chestY + 4} Q${cx + 6} ${chestY + 7} ${cx + 2} ${chestY + 5}"/>
+            <path d="M${cx - 11} ${chestY + 11} Q${cx - 6} ${chestY + 14} ${cx - 2} ${chestY + 12}"/>
+            <path d="M${cx + 11} ${chestY + 11} Q${cx + 6} ${chestY + 14} ${cx + 2} ${chestY + 12}"/>
+          </g>
+        `;
+      }
+
+      // Рельеф груди и пресса
+      let muscleDefSVG = '';
+      if (!equippedShirt && defLevel > 0.18 && fatRatio < 0.25) {
+        const op = Math.min(0.9, defLevel);
+        const absTop = chestY + 8;
+        muscleDefSVG = `
+          <g stroke="${pal.dark}" fill="none" opacity="${op}">
+            <path d="M${cx - shoulderW * 0.72} ${chestY - 2} Q${cx - shoulderW * 0.35} ${chestY + 9} ${cx - 2} ${chestY + 3}" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M${cx + shoulderW * 0.72} ${chestY - 2} Q${cx + shoulderW * 0.35} ${chestY + 9} ${cx + 2} ${chestY + 3}" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="${cx}" y1="${absTop}" x2="${cx}" y2="${hipY - 2}" stroke-width="1.8"/>
+            <rect x="${cx - 11}" y="${absTop + 1}" width="9" height="8" rx="3" fill="${pal.dark}" fill-opacity="0.16" stroke-width="1.3"/>
+            <rect x="${cx + 2}" y="${absTop + 1}" width="9" height="8" rx="3" fill="${pal.dark}" fill-opacity="0.16" stroke-width="1.3"/>
+            <rect x="${cx - 10}" y="${absTop + 11}" width="8.5" height="8" rx="3" fill="${pal.dark}" fill-opacity="0.16" stroke-width="1.3"/>
+            <rect x="${cx + 1.5}" y="${absTop + 11}" width="8.5" height="8" rx="3" fill="${pal.dark}" fill-opacity="0.16" stroke-width="1.3"/>
+            <rect x="${cx - 9}" y="${absTop + 21}" width="7.5" height="8" rx="3" fill="${pal.dark}" fill-opacity="0.16" stroke-width="1.3"/>
+            <rect x="${cx + 1.5}" y="${absTop + 21}" width="7.5" height="8" rx="3" fill="${pal.dark}" fill-opacity="0.16" stroke-width="1.3"/>
+          </g>
+        `;
+      }
+
+      // Вены на бицепсах и предплечьях (усиливаются после 60 дня!)
+      let veinsSVG = '';
+      if (veinLevel > 0.1 && fatRatio < 0.3) {
+        const vOp = Math.min(0.94, veinLevel);
+        const vW = 1.1 + veinLevel * 1.15;
+        const lx = cx - shoulderW - bicepW * 0.45;
+        const rx = cx + shoulderW + bicepW * 0.45;
+        veinsSVG = `
+          <g stroke="${pal.vein}" stroke-width="${vW}" fill="none" opacity="${vOp}" stroke-linecap="round">
+            <path d="M${lx + 3} ${shoulderY + 12} Q${lx - 4} ${shoulderY + 26} ${lx + 2} ${shoulderY + 40} Q${lx - 3} ${shoulderY + 52} ${lx + 1} ${shoulderY + 62}"/>
+            <path d="M${lx - 1} ${shoulderY + 28} L${lx - 6} ${shoulderY + 35}"/>
+            <path d="M${rx - 3} ${shoulderY + 12} Q${rx + 4} ${shoulderY + 26} ${rx - 2} ${shoulderY + 40} Q${rx + 3} ${shoulderY + 52} ${rx - 1} ${shoulderY + 62}"/>
+            <path d="M${rx + 1} ${shoulderY + 28} L${rx + 6} ${shoulderY + 35}"/>
+          </g>
+        `;
+      }
+
+      // 6 видов плотно сидящей одежды (по clipPath торса!)
+      const clipId = `torso-clip-${uid}`;
+      let shirtSVG = '';
+      if (equippedShirt) {
+        let inner = '';
+        let sleeves = '';
+
+        if (equippedShirt === 'black_tank') {
+          inner = `
+            <path d="${torsoPath}" fill="#111114"/>
+            <ellipse cx="${cx}" cy="${shoulderY - 2}" rx="${Math.max(12, shoulderW * 0.38)}" ry="13" fill="${pal.main}"/>
+            <g transform="translate(${cx}, ${chestY + 1}) scale(${0.95 + sizeRatio * 0.35})">
+              <circle cx="0" cy="-4" r="9.5" fill="#f8fafc"/>
+              <rect x="-5.5" y="3" width="11" height="5.5" rx="1.5" fill="#f8fafc"/>
+              <circle cx="-3.3" cy="-4.5" r="2.2" fill="#111114"/>
+              <circle cx="3.3" cy="-4.5" r="2.2" fill="#111114"/>
+              <polygon points="-1.2,0.5 1.2,0.5 0,-1.5" fill="#111114"/>
+            </g>
+            <text x="${cx}" y="${chestY + 24}" text-anchor="middle" fill="#f8fafc" font-size="${5.5 + sizeRatio * 1.4}" font-weight="900">The rocking chair</text>
+            <text x="${cx}" y="${chestY + 32}" text-anchor="middle" fill="#facc15" font-size="${5.3 + sizeRatio * 1.4}" font-weight="900">makes you stronger</text>
+          `;
+        } else if (equippedShirt === 'blue_tshirt') {
+          sleeves = `
+            <path d="M${cx - shoulderW + 2} ${shoulderY + 2} Q${cx - shoulderW - deltR * 1.1} ${shoulderY + 8} ${cx - shoulderW - deltR * 0.85} ${shoulderY + 26} L${cx - shoulderW + 4} ${shoulderY + 24} Z" fill="#1d4ed8" stroke="#1e40af" stroke-width="1.2"/>
+            <path d="M${cx + shoulderW - 2} ${shoulderY + 2} Q${cx + shoulderW + deltR * 1.1} ${shoulderY + 8} ${cx + shoulderW + deltR * 0.85} ${shoulderY + 26} L${cx + shoulderW - 4} ${shoulderY + 24} Z" fill="#1d4ed8" stroke="#1e40af" stroke-width="1.2"/>
+          `;
+          inner = `
+            <path d="${torsoPath}" fill="#2563eb"/>
+            <ellipse cx="${cx}" cy="${shoulderY - 3}" rx="${Math.max(11, shoulderW * 0.34)}" ry="9" fill="${pal.main}" stroke="#1d4ed8" stroke-width="2.5"/>
+            <text x="${cx}" y="${chestY + 12}" text-anchor="middle" fill="#E2C799" font-size="${11.5 + sizeRatio * 3.4}" font-weight="900" letter-spacing="0.4" stroke="#78350f" stroke-width="0.35">the bitch</text>
+          `;
+        } else if (equippedShirt === 'venom_rashguard') {
+          sleeves = `
+            <path d="M${cx - shoulderW + 2} ${shoulderY + 2} Q${cx - shoulderW - deltR * 1.08} ${shoulderY + 8} ${cx - shoulderW - deltR * 0.8} ${shoulderY + 25} L${cx - shoulderW + 4} ${shoulderY + 23} Z" fill="#09090b" stroke="#22c55e" stroke-width="1.2"/>
+            <path d="M${cx + shoulderW - 2} ${shoulderY + 2} Q${cx + shoulderW + deltR * 1.08} ${shoulderY + 8} ${cx + shoulderW + deltR * 0.8} ${shoulderY + 25} L${cx + shoulderW - 4} ${shoulderY + 23} Z" fill="#09090b" stroke="#22c55e" stroke-width="1.2"/>
+          `;
+          inner = `
+            <path d="${torsoPath}" fill="#09090b"/>
+            <path d="M${cx - shoulderW * 0.75} ${chestY - 2} Q${cx - shoulderW * 0.35} ${chestY + 10} ${cx - 2} ${chestY + 4}" stroke="#4ade80" stroke-width="2.2" fill="none"/>
+            <path d="M${cx + shoulderW * 0.75} ${chestY - 2} Q${cx + shoulderW * 0.35} ${chestY + 10} ${cx + 2} ${chestY + 4}" stroke="#4ade80" stroke-width="2.2" fill="none"/>
+            <path d="M${cx - 10} ${chestY + 14} L${cx - 7} ${hipY + 2} M${cx + 10} ${chestY + 14} L${cx + 7} ${hipY + 2}" stroke="#22c55e" stroke-width="1.8" opacity="0.85"/>
+            <line x1="${cx}" y1="${chestY + 8}" x2="${cx}" y2="${hipY + 4}" stroke="#4ade80" stroke-width="1.6"/>
+          `;
+        } else if (equippedShirt === 'track_90s') {
+          sleeves = `
+            <path d="M${cx - shoulderW + 2} ${shoulderY + 2} Q${cx - shoulderW - deltR * 1.1} ${shoulderY + 8} ${cx - shoulderW - deltR * 0.85} ${shoulderY + 27} L${cx - shoulderW + 4} ${shoulderY + 25} Z" fill="#881337"/>
+            <path d="M${cx + shoulderW - 2} ${shoulderY + 2} Q${cx + shoulderW + deltR * 1.1} ${shoulderY + 8} ${cx + shoulderW + deltR * 0.85} ${shoulderY + 27} L${cx + shoulderW - 4} ${shoulderY + 25} Z" fill="#881337"/>
+          `;
+          inner = `
+            <path d="${torsoPath}" fill="#881337"/>
+            <rect x="${cx - shoulderW - 10}" y="${chestY + 16}" width="${(shoulderW + 10) * 2}" height="45" fill="#18181b"/>
+            <!-- White Track Stripes -->
+            <line x1="${cx - shoulderW}" y1="${shoulderY + 6}" x2="${cx - shoulderW * 0.4}" y2="${shoulderY + 6}" stroke="#ffffff" stroke-width="3.2"/>
+            <line x1="${cx + shoulderW}" y1="${shoulderY + 6}" x2="${cx + shoulderW * 0.4}" y2="${shoulderY + 6}" stroke="#ffffff" stroke-width="3.2"/>
+            <!-- Zipper -->
+            <line x1="${cx}" y1="${shoulderY}" x2="${cx}" y2="${hipY + 16}" stroke="#e2e8f0" stroke-width="2" stroke-dasharray="3 2"/>
+          `;
+        } else if (equippedShirt === 'jersey_23') {
+          inner = `
+            <path d="${torsoPath}" fill="#111114"/>
+            <ellipse cx="${cx}" cy="${shoulderY - 2}" rx="${Math.max(12, shoulderW * 0.38)}" ry="13" fill="${pal.main}" stroke="#facc15" stroke-width="3"/>
+            <text x="${cx}" y="${chestY + 22}" text-anchor="middle" fill="#facc15" font-size="${20 + sizeRatio * 6}" font-weight="900" stroke="#78350f" stroke-width="0.6">23</text>
+          `;
+        } else if (equippedShirt === 'street_hoodie') {
+          inner = `
+            <path d="${torsoPath}" fill="#334155"/>
+            <!-- Hood Collar -->
+            <path d="M${cx - 18} ${shoulderY + 2} Q${cx} ${shoulderY + 18} ${cx + 18} ${shoulderY + 2}" fill="#1e293b" stroke="#94a3b8" stroke-width="1.5"/>
+            <!-- White Drawstrings -->
+            <line x1="${cx - 5}" y1="${shoulderY + 10}" x2="${cx - 6}" y2="${chestY + 14}" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>
+            <line x1="${cx + 5}" y1="${shoulderY + 10}" x2="${cx + 6}" y2="${chestY + 14}" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/>
+            <!-- Kangaroo Pocket -->
+            <path d="M${cx - 16} ${hipY - 8} L${cx + 16} ${hipY - 8} L${cx + 20} ${hipY + 10} L${cx - 20} ${hipY + 10} Z" fill="#1e293b" opacity="0.7"/>
+          `;
+        }
+
+        shirtSVG = `
+          <defs><clipPath id="${clipId}"><path d="${torsoPath}"/></clipPath></defs>
+          ${sleeves}
+          <g clip-path="url(#${clipId})">${inner}</g>
+        `;
+      }
+
+      // Точные кроссовки Nike SB Dunk Low «Fog» (чёрная замша, светло-серый свуш, янтарная подошва)
+      let shoesSVG = '';
+      if (equippedShoes === 'nike_dunk_fog') {
+        const drawDunkFog = (px, dir) => `
+          <g transform="translate(${px}, ${baseY - 10}) scale(${dir}, 1)">
+            <!-- Matte Black Suede Upper (#18181b) -->
+            <path d="M-12,-4 L8,-4 C14,-4 19,2 20,7.5 L-13,7.5 Z" fill="#18181b" stroke="#09090b" stroke-width="1.3"/>
+            <!-- Black Midsole (#111114) -->
+            <rect x="-14" y="6.5" width="35" height="4.2" rx="1.6" fill="#111114" stroke="#27272a" stroke-width="0.7"/>
+            <!-- Amber-Yellow Gum Outsole (#e5a93c) -->
+            <rect x="-13.5" y="10.2" width="34" height="3.0" rx="1.2" fill="#e5a93c"/>
+            <!-- Light Grey Nike Swoosh (#c0cad4) -->
+            <path d="M-7,3 Q2,5.8 13,0.2 Q3,3 -6,0.6 Z" fill="#c0cad4"/>
+            <!-- Black Laces -->
+            <line x1="2" y1="-3" x2="6" y2="-1" stroke="#09090b" stroke-width="1.8" stroke-linecap="round"/>
+            <line x1="5" y1="-2" x2="9" y2="0" stroke="#09090b" stroke-width="1.8" stroke-linecap="round"/>
+          </g>
+        `;
+        shoesSVG = drawDunkFog(cx - legSpread, -1) + drawDunkFog(cx + legSpread, 1);
+      }
+
+      const quadLines = defLevel > 0.25 ? `
+        <g stroke="${pal.dark}" stroke-width="1.5" fill="none" opacity="${Math.min(0.75, defLevel)}">
+          <path d="M${cx - legSpread - 2} ${hipY + 12} Q${cx - legSpread - 5} ${hipY + 26} ${cx - legSpread} ${hipY + 34}"/>
+          <path d="M${cx + legSpread + 2} ${hipY + 12} Q${cx + legSpread + 5} ${hipY + 26} ${cx + legSpread} ${hipY + 34}"/>
+        </g>
+      ` : '';
+
+      return `
+        <g transform="translate(${cx}, ${baseY}) scale(${scale}) translate(${-cx}, ${-baseY})" class="cat-breathe" id="cat-body-${uid}">
+          <ellipse cx="${cx}" cy="${baseY + 3}" rx="${Math.max(38, shoulderW + 22)}" ry="8.5" fill="#000000" opacity="0.48"/>
+          <path d="M${cx + waistW * 0.7} ${hipY} Q${cx + shoulderW + 34} ${hipY - 12} ${cx + shoulderW + 22} ${hipY - 52}" stroke="${pal.dark}" stroke-width="${6 + sizeRatio * 2.5}" fill="none" stroke-linecap="round"/>
+
+          <!-- Connected Anatomical Legs -->
+          <path d="M ${cx - waistW * 0.82} ${hipY - 4} Q ${cx - legSpread - thighW * 0.95} ${hipY + 18} ${cx - legSpread - calfW * 0.7} ${baseY - 22} Q ${cx - legSpread - calfW * 0.95} ${baseY - 8} ${cx - legSpread - 8} ${baseY} L ${cx - legSpread + 9} ${baseY} Q ${cx - legSpread + calfW * 0.85} ${baseY - 14} ${cx - legSpread + thighW * 0.65} ${hipY + 18} L ${cx - 2} ${hipY + 8} Z" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M ${cx + waistW * 0.82} ${hipY - 4} Q ${cx + legSpread + thighW * 0.95} ${hipY + 18} ${cx + legSpread + calfW * 0.7} ${baseY - 22} Q ${cx + legSpread + calfW * 0.95} ${baseY - 8} ${cx + legSpread + 8} ${baseY} L ${cx + legSpread - 9} ${baseY} Q ${cx + legSpread - calfW * 0.85} ${baseY - 14} ${cx + legSpread - thighW * 0.65} ${hipY + 18} L ${cx + 2} ${hipY + 8} Z" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2" stroke-linejoin="round"/>
+          ${quadLines}
+
+          <!-- Arms -->
+          <path d="M ${cx - shoulderW + 4} ${shoulderY + 8} Q ${cx - shoulderW - deltR * 1.15} ${shoulderY + 14} ${cx - shoulderW - bicepW * 0.95} ${shoulderY + 38} Q ${cx - shoulderW - forearmW * 1.1} ${shoulderY + 56} ${cx - shoulderW - 4} ${shoulderY + 68} Q ${cx - shoulderW + 6} ${shoulderY + 68} ${cx - shoulderW + 6} ${shoulderY + 54} Q ${cx - shoulderW + 4} ${shoulderY + 34} ${cx - shoulderW + 8} ${shoulderY + 22} Z" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M ${cx + shoulderW - 4} ${shoulderY + 8} Q ${cx + shoulderW + deltR * 1.15} ${shoulderY + 14} ${cx + shoulderW + bicepW * 0.95} ${shoulderY + 38} Q ${cx + shoulderW + forearmW * 1.1} ${shoulderY + 56} ${cx + shoulderW + 4} ${shoulderY + 68} Q ${cx + shoulderW - 6} ${shoulderY + 68} ${cx + shoulderW - 6} ${shoulderY + 54} Q ${cx + shoulderW - 4} ${shoulderY + 34} ${cx + shoulderW - 8} ${shoulderY + 22} Z" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2" stroke-linejoin="round"/>
+
+          <!-- Torso -->
+          <path d="${torsoPath}" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2.2"/>
+          <ellipse cx="${cx}" cy="${chestY + 18}" rx="${waistW * 0.58 + bellyBulge * 0.45}" ry="${torsoH * 0.33}" fill="${pal.light}" opacity="0.58"/>
+
+          ${ribsSVG}
+          ${muscleDefSVG}
+          ${shirtSVG}
+          ${veinsSVG}
+          ${shoesSVG}
+
+          <!-- Neck & Head -->
+          <path d="M${cx - 14 - sizeRatio * 8} ${shoulderY + 4} L${cx - 9} ${headY + 14} L${cx + 9} ${headY + 14} L${cx + 14 + sizeRatio * 8} ${shoulderY + 4} Z" fill="${pal.main}"/>
+          <polygon points="${cx - 19},${headY - 10} ${cx - 24},${headY - 33} ${cx - 6},${headY - 20}" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2" stroke-linejoin="round"/>
+          <polygon points="${cx + 19},${headY - 10} ${cx + 24},${headY - 33} ${cx + 6},${headY - 20}" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2" stroke-linejoin="round"/>
+          <polygon points="${cx - 17},${headY - 13} ${cx - 20},${headY - 26} ${cx - 10},${headY - 18}" fill="#fda4af" opacity="0.72"/>
+          <polygon points="${cx + 17},${headY - 13} ${cx + 20},${headY - 26} ${cx + 10},${headY - 18}" fill="#fda4af" opacity="0.72"/>
+          <ellipse cx="${cx}" cy="${headY}" rx="${headR + fatRatio * 2}" ry="${headR}" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2.2"/>
+          ${stripesSVG}
+          ${eyesSVG}
+          <polygon points="${cx - 4},${headY + 3} ${cx + 4},${headY + 3} ${cx},${headY + 7}" fill="#fb7185"/>
+          ${mouthSVG}
+          <g stroke="${pal.dark}" stroke-width="1.3" opacity="0.7">
+            <line x1="${cx - 15}" y1="${headY + 4}" x2="${cx - 28}" y2="${headY + 2}"/>
+            <line x1="${cx - 15}" y1="${headY + 8}" x2="${cx - 27}" y2="${headY + 10}"/>
+            <line x1="${cx + 15}" y1="${headY + 4}" x2="${cx + 28}" y2="${headY + 2}"/>
+            <line x1="${cx + 15}" y1="${headY + 8}" x2="${cx + 27}" y2="${headY + 10}"/>
+          </g>
+        </g>
+      `;
+    }
+
+    /*************************************************************************
+     * Звания кота и Жильё
+     *************************************************************************/
+    function getCatRankInfo() {
+      if (state.muscles >= 30.0) {
+        return { badge: 'ВЕЛИКИЙ', cls: 'badge-velikiy', title: 'Абсолютная легенда зала!', emoji: '👑' };
+      }
+      if (state.muscles >= 20.0) {
+        return { badge: 'Шварцнеггер', cls: 'badge-schwarz', title: 'Железный Арни среди котов!', emoji: '🏆' };
+      }
+      if (state.fat >= 5) {
+        return { badge: 'Пухляш', cls: 'bg-amber-900/80 text-amber-200 border border-amber-500/50', title: 'Мышцы ушли в живот', emoji: '🍔' };
+      }
+      if (state.isEmaciated || state.muscles <= -2.5) {
+        return { badge: 'Дрыщ', cls: 'bg-slate-800 text-slate-300 border border-slate-600', title: 'Очень худой кот', emoji: '🦴' };
+      }
+      if (state.muscles < 0) {
+        return { badge: 'Худой', cls: 'bg-slate-800 text-amber-300 border border-slate-700', title: 'Худой молодой кот', emoji: '🐱' };
+      }
+      if (state.muscles < 4) {
+        return { badge: 'Новичок', cls: 'bg-sky-900/70 text-sky-300 border border-sky-500/40', title: 'Начинающий атлет', emoji: '💪' };
+      }
+      if (state.muscles < 10) {
+        return { badge: 'Качок', cls: 'bg-amber-900/60 text-amber-300 border border-amber-500/40', title: 'Рельефный качок', emoji: '🔥' };
+      }
+      return { badge: 'Гига-кот', cls: 'bg-purple-900/70 text-purple-200 border border-purple-400/50', title: 'Машина с венами!', emoji: '⚡' };
+    }
+
+    function getCurrentHomeTier() {
+      let current = HOME_TIERS[0];
+      for (const t of HOME_TIERS) if (state.money >= t.min) current = t;
+      return current;
+    }
+
+    function renderFlameSVG() {
+      const wrap = document.getElementById('flame-icon-wrap');
+      const numEl = document.getElementById('flame-streak-num');
+      const subEl = document.getElementById('flame-streak-sub');
+      numEl.textContent = state.streak;
+
+      if (state.streak >= 30) {
+        subEl.textContent = '30+ свет';
+        subEl.className = 'text-[9px] text-sky-300 font-bold';
+        wrap.innerHTML = `<svg viewBox="0 0 32 32" class="w-6 h-6 flame-active drop-shadow-[0_0_8px_rgba(56,189,248,0.9)]">
+          <path d="M16 2 C12 9 6 13 6 20 C6 26 10.5 30 16 30 C21.5 30 26 26 26 20 C26 13 20 9 16 2 Z" fill="#38bdf8"/>
+          <path d="M16 7 C13.5 12 9.5 15 9.5 20.5 C9.5 24.5 12.5 27.5 16 27.5 C19.5 27.5 22.5 24.5 22.5 20.5 C22.5 15 18.5 12 16 7 Z" fill="#ef4444"/>
+          <path d="M16 14 C14.5 17 13 19 13 22 C13 24 14.3 25.5 16 25.5 C17.7 25.5 19 24 19 22 C19 19 17.5 17 16 14 Z" fill="#ffffff"/>
+        </svg>`;
+      } else if (state.streak >= 20) {
+        subEl.textContent = 'стрик';
+        subEl.className = 'text-[9px] text-purple-300 font-bold';
+        wrap.innerHTML = `<svg viewBox="0 0 32 32" class="w-6 h-6 flame-active drop-shadow-[0_0_7px_rgba(168,85,247,0.85)]">
+          <path d="M16 3 C12 9.5 7 13.5 7 20 C7 25.5 11 29.5 16 29.5 C21 29.5 25 25.5 25 20 C25 13.5 20 9.5 16 3 Z" fill="#a855f7"/>
+          <path d="M16 9 C13.5 13.5 10.5 16 10.5 21 C10.5 24.5 13 27 16 27 C19 27 21.5 24.5 21.5 21 C21.5 16 18.5 13.5 16 9 Z" fill="#ef4444"/>
+          <path d="M16 15 C14.7 18 13.5 19.5 13.5 22 C13.5 23.8 14.6 25 16 25 C17.4 25 18.5 23.8 18.5 22 C18.5 19.5 17.3 18 16 15 Z" fill="#facc15"/>
+        </svg>`;
+      } else if (state.streak >= 10) {
+        subEl.textContent = 'стрик';
+        subEl.className = 'text-[9px] text-amber-300 font-bold';
+        wrap.innerHTML = `<svg viewBox="0 0 32 32" class="w-6 h-6 flame-active drop-shadow-[0_0_6px_rgba(249,115,22,0.85)]">
+          <path d="M16 4 C12.5 10 8 14 8 20.5 C8 25.5 11.5 29 16 29 C20.5 29 24 25.5 24 20.5 C24 14 19.5 10 16 4 Z" fill="#ef4444"/>
+          <path d="M16 12 C14 16 12 18.5 12 22 C12 24.5 13.8 26.5 16 26.5 C18.2 26.5 20 24.5 20 22 C20 18.5 18 16 16 12 Z" fill="#facc15"/>
+        </svg>`;
+      } else if (state.streak >= 3) {
+        subEl.textContent = 'стрик';
+        subEl.className = 'text-[9px] text-rose-400 font-bold';
+        wrap.innerHTML = `<svg viewBox="0 0 32 32" class="w-6 h-6 flame-active drop-shadow-[0_0_5px_rgba(239,68,68,0.8)]">
+          <path d="M16 6 C13 11 9.5 15 9.5 21 C9.5 25.5 12.5 28.5 16 28.5 C19.5 28.5 22.5 25.5 22.5 21 C22.5 15 19 11 16 6 Z" fill="#ef4444"/>
+          <path d="M16 14 C14.5 17 13 19.5 13 22 C13 24 14.3 25.5 16 25.5 C17.7 25.5 19 24 19 22 C19 19.5 17.5 17 16 14 Z" fill="#f87171"/>
+        </svg>`;
+      } else if (state.isEmber) {
+        subEl.textContent = 'уголёк';
+        subEl.className = 'text-[9px] text-slate-400 font-bold';
+        wrap.innerHTML = `<svg viewBox="0 0 32 32" class="w-6 h-6 ember-pulse">
+          <polygon points="8,24 11,16 18,14 24,18 25,25 17,28 10,27" fill="#27272a" stroke="#52525b" stroke-width="1.2"/>
+          <path d="M12 22 L17 20 L21 23" stroke="#ef4444" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <circle cx="15" cy="24" r="1.5" fill="#f97316"/>
+        </svg>`;
+      } else {
+        subEl.textContent = 'до огня: ' + (3 - state.streak);
+        subEl.className = 'text-[9px] text-slate-500 font-semibold';
+        wrap.innerHTML = `<svg viewBox="0 0 32 32" class="w-5 h-5 opacity-30">
+          <path d="M16 6 C13 11 9.5 15 9.5 21 C9.5 25.5 12.5 28.5 16 28.5 C19.5 28.5 22.5 25.5 22.5 21 C22.5 15 19 11 16 6 Z" fill="#94a3b8"/>
+        </svg>`;
+      }
+    }
+
+    /*************************************************************************
+     * Действия игрока (Тихие обновления без всплывающих toast-уведомлений!)
+     *************************************************************************/
+    function handleFeedCat() {
+      const todayKey = getTodayKey();
+      if (state.calendar[todayKey] === 'done') return;
+      if (state.fedTodayDate === todayKey) return;
+      if (state.chickens <= 0) {
+        switchTab('shop');
+        return;
+      }
+      state.chickens -= 1;
+      state.fedTodayDate = todayKey;
+      saveState();
+      renderAll();
+      const body = document.getElementById('cat-body-main');
+      if (body) body.classList.add('cat-eat-anim');
+    }
+
+    function handleCompleteWorkout() {
+      const todayKey = getTodayKey();
+      if (state.calendar[todayKey] === 'done') return;
+
+      const fedToday = state.fedTodayDate === todayKey;
+
+      if (!fedToday) {
+        // Тренировка без еды -> -0.5 см
+        state.muscles = Number(Math.max(-6.0, state.muscles - 0.5).toFixed(1));
+        state.calendar[todayKey] = 'done';
+        state.streak += 1;
+        state.totalWorkouts += 1;
+        if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+        if (state.streak >= 3) { state.flameWasActive = true; state.isEmber = false; }
+        saveState();
+        renderAll();
+        return;
+      }
+
+      // Сытая тренировка: +0.1 см мышц и +1 балл
+      state.muscles = Number((state.muscles + 0.1).toFixed(1));
+      state.points += 1;
+      state.totalWorkouts += 1;
+      state.streak += 1;
+      state.consecutiveMissed = 0;
+      state.isEmaciated = false;
+      if (state.fat > 0) state.fat = Math.max(0, state.fat - 1);
+      if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+
+      if (state.streak >= 3) {
+        state.flameWasActive = true;
+        state.isEmber = false;
+      }
+      if (state.streak >= 30 && state.streak % 3 === 0) {
+        state.points += 1;
+      }
+
+      state.calendar[todayKey] = 'done';
+      saveState();
+      renderAll();
+
+      const body = document.getElementById('cat-body-main');
+      if (body) body.classList.add('cat-flex-anim');
+    }
+
+    function handleSkipToday() {
+      const todayKey = getTodayKey();
+      if (state.calendar[todayKey] === 'done') return;
+      state.calendar[todayKey] = state.fedTodayDate === todayKey ? 'fed_only' : 'missed';
+      saveState();
+      renderAll();
+    }
+
+    /*************************************************************************
+     * Вкладка 1: КОТ
+     *************************************************************************/
+    function renderHomeTab() {
+      const todayKey = getTodayKey();
+      const homeTier = getCurrentHomeTier();
+      const rank = getCatRankInfo();
+      const night = isNightTime();
+      const { year, month, hours, minutes } = getUTC5Components();
+
+      document.getElementById('header-cat-name').textContent = state.catName;
+      const badgeEl = document.getElementById('header-cat-badge');
+      badgeEl.textContent = rank.badge;
+      badgeEl.className = `text-[10px] font-black px-2 py-0.5 rounded-md tracking-wide ${rank.cls}`;
+
+      const timeStr = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+      const dateLabel = parseDateKey(todayKey).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+      document.getElementById('header-date-label').textContent = `${dateLabel} • ${timeStr} (МСК+2)`;
+
+      document.getElementById('scene-time-icon').textContent = night ? '🌙' : '☀️';
+      document.getElementById('scene-home-name').textContent = homeTier.short;
+      document.getElementById('scene-muscle-badge').textContent = `${state.muscles.toFixed(1)} см`;
+
+      document.getElementById('stat-muscle').textContent = `${state.muscles.toFixed(1)} см`;
+      const barPct = Math.min(100, Math.max(0, ((state.muscles + 3) / 33) * 100));
+      document.getElementById('stat-muscle-bar').style.width = `${barPct}%`;
+      document.getElementById('stat-points').textContent = `${state.points} ⭐`;
+      document.getElementById('stat-chicken').textContent = `${state.chickens} 🍗`;
+
+      // Счётчик пропусков в текущем месяце (макс 3)
+      const monthMisses = getMonthlyMissCount(year, month);
+      const missEl = document.getElementById('monthly-miss-counter');
+      const missBanner = document.getElementById('monthly-miss-banner');
+      if (monthMisses > 3) {
+        missEl.textContent = `${monthMisses} / 3 (Лимит превышен! −2 см)`;
+        missEl.className = 'font-black text-rose-400';
+        missBanner.className = 'bg-rose-950/50 border border-rose-500/50 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs';
+      } else {
+        missEl.textContent = `${monthMisses} / 3`;
+        missEl.className = monthMisses === 3 ? 'font-black text-amber-400' : 'font-black text-emerald-400';
+        missBanner.className = 'bg-slate-800/70 border border-slate-700/60 rounded-2xl px-3.5 py-2.5 flex items-center justify-between text-xs';
+      }
+
+      document.getElementById('status-emoji').textContent = rank.emoji;
+      document.getElementById('status-title').textContent = rank.title;
+      document.getElementById('status-veins-sub').textContent = state.totalWorkouts >= 60
+        ? `Режим рельефа и вен (тренировок: ${state.totalWorkouts})`
+        : `Тренировок: ${state.totalWorkouts} / 60 (далее только рельеф)`;
+      document.getElementById('home-savings-mini').textContent = formatRubles(state.money);
+
+      threeEngine.buildTierScene(homeTier.id);
+      threeEngine.updateLighting();
+
+      document.getElementById('main-cat-svg').innerHTML = buildAnatomicalCatSVG({
+        furColor: state.furColor,
+        muscles: state.muscles,
+        fat: state.fat,
+        totalWorkouts: state.totalWorkouts,
+        isEmaciated: state.isEmaciated,
+        equippedShirt: state.equippedShirt,
+        equippedShoes: state.equippedShoes,
+        cx: 190,
+        baseY: 256,
+        scale: 1.02,
+        uid: 'main'
+      });
+
+      // Daily Check-in Buttons
+      const actionsArea = document.getElementById('daily-actions-area');
+      const stepPill = document.getElementById('daily-step-pill');
+      const subText = document.getElementById('daily-status-sub');
+      const todayStatus = state.calendar[todayKey];
+      const fedToday = state.fedTodayDate === todayKey;
+
+      if (todayStatus === 'done') {
+        stepPill.textContent = 'Готово ✅';
+        stepPill.className = 'shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        subText.textContent = 'Отличная работа! Возвращайся завтра для продления стрика.';
+        actionsArea.innerHTML = `
+          <div class="py-3 px-4 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-center text-emerald-300 font-extrabold text-xs">
+            🎉 Тренировка на сегодня выполнена!
+          </div>
+        `;
+      } else {
+        stepPill.textContent = fedToday ? 'Шаг 2/2' : 'Шаг 1/2';
+        stepPill.className = fedToday
+          ? 'shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30'
+          : 'shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        subText.textContent = fedToday
+          ? 'Кот сыт! Жми «Да, потренировался!» (+0.1 см и +1 ⭐).'
+          : 'Сначала покорми курочкой! Если тренироваться голодным, кот потеряет −0.5 см мышц.';
+
+        actionsArea.innerHTML = `
+          <button id="btn-feed-chicken" class="w-full py-3 px-4 rounded-2xl font-extrabold text-sm flex items-center justify-between transition active:scale-[0.98] ${
+            fedToday
+              ? 'bg-slate-900/70 border border-emerald-500/40 text-emerald-300'
+              : 'bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 shadow-lg shadow-orange-500/20'
+          }">
+            <span>${fedToday ? '✅ Кот покормлен курочкой' : '🍗 Покормить курочкой'}</span>
+            <span class="text-xs px-2 py-0.5 rounded-lg ${fedToday ? 'bg-emerald-500/20' : 'bg-black/15'}">Запас: ${state.chickens}</span>
+          </button>
+
+          <div class="grid grid-cols-5 gap-2">
+            <button id="btn-workout-yes" class="col-span-3 py-3 rounded-2xl font-black text-xs transition active:scale-[0.98] ${
+              fedToday
+                ? 'bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 shadow-lg shadow-emerald-500/25'
+                : 'bg-rose-500/20 border border-rose-500/40 text-rose-200'
+            }">
+              ${fedToday ? '💪 Да, потренировался!' : '⚠️ Тренироваться голодным'}
+            </button>
+            <button id="btn-workout-skip" class="col-span-2 py-3 rounded-2xl bg-slate-900/90 border border-slate-700 text-slate-400 font-bold text-xs active:scale-[0.98]">
+              Пропустить
+            </button>
+          </div>
+        `;
+
+        document.getElementById('btn-feed-chicken').onclick = handleFeedCat;
+        document.getElementById('btn-workout-yes').onclick = handleCompleteWorkout;
+        document.getElementById('btn-workout-skip').onclick = handleSkipToday;
+      }
+
+      renderFlameSVG();
+    }
+
+    /*************************************************************************
+     * Вкладка 2: КАЛЕНДАРЬ (Фиолетовая подсветка винстрика)
+     *************************************************************************/
+    function computeFlameStreaks() {
+      const doneKeys = Object.keys(state.calendar)
+        .filter(k => state.calendar[k] === 'done')
+        .sort();
+
+      const flameDaysSet = new Set();
+      let streaks = [], curRun = [];
+
+      for (let i = 0; i < doneKeys.length; i++) {
+        if (curRun.length === 0) {
+          curRun.push(doneKeys[i]);
+        } else {
+          const prev = parseDateKey(curRun[curRun.length - 1]);
+          const curr = parseDateKey(doneKeys[i]);
+          const diff = Math.round((curr - prev) / (1000 * 60 * 60 * 24));
+          if (diff === 1) curRun.push(doneKeys[i]);
+          else {
+            if (curRun.length >= 3) streaks.push([...curRun]);
+            curRun = [doneKeys[i]];
+          }
+        }
+      }
+      if (curRun.length >= 3) streaks.push([...curRun]);
+
+      streaks.forEach(run => run.forEach(k => flameDaysSet.add(k)));
+      const latestStreak = streaks.length > 0 ? streaks[streaks.length - 1] : null;
+      return { flameDaysSet, latestStreak };
+    }
+
+    function renderCalendarTab() {
+      const monthNames = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
+      document.getElementById('cal-month-title').textContent = `${monthNames[calViewMonth]} ${calViewYear}`;
+
+      const { flameDaysSet, latestStreak } = computeFlameStreaks();
+      const bannerText = document.getElementById('cal-streak-banner-text');
+      if (latestStreak) {
+        const startStr = parseDateKey(latestStreak[0]).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+        bannerText.innerHTML = `Начался <span class="text-purple-300 font-black">${startStr}</span> • длительность <span class="text-fuchsia-300 font-black">${latestStreak.length} дн.</span>`;
+      } else {
+        bannerText.textContent = 'Сделай 3 тренировки подряд, чтобы зажечь фиолетовый винстрик огонька!';
+      }
+
+      const grid = document.getElementById('cal-days-grid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(Date.UTC(calViewYear, calViewMonth, 1));
+      let startWeekday = firstDay.getUTCDay() - 1;
+      if (startWeekday < 0) startWeekday = 6;
+      const daysInMonth = new Date(Date.UTC(calViewYear, calViewMonth + 1, 0)).getUTCDate();
+      const todayKey = getTodayKey();
+
+      for (let i = 0; i < startWeekday; i++) grid.innerHTML += `<div></div>`;
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const key = formatDateKey(calViewYear, calViewMonth, day);
+        const status = state.calendar[key];
+        const isToday = key === todayKey;
+        const inFlameStreak = flameDaysSet.has(key);
+
+        let cls = 'bg-slate-900/70 text-slate-300 border-slate-800';
+        if (inFlameStreak) {
+          cls = 'bg-purple-600/45 text-purple-100 border-purple-400 font-black shadow-[0_0_10px_rgba(168,85,247,0.45)]';
+        } else if (status === 'done') {
+          cls = 'bg-emerald-500/25 text-emerald-300 border-emerald-500/50 font-black';
+        } else if (status === 'fed_only') {
+          cls = 'bg-amber-500/25 text-amber-300 border-amber-500/50 font-bold';
+        } else if (status === 'missed') {
+          cls = 'bg-rose-500/25 text-rose-300 border-rose-500/50 font-bold';
+        }
+
+        const todayRing = isToday ? 'ring-2 ring-sky-400 ring-offset-1 ring-offset-slate-900' : '';
+        grid.innerHTML += `<div class="aspect-square rounded-xl border flex items-center justify-center text-xs ${cls} ${todayRing}">${day}</div>`;
+      }
+
+      const monthMisses = getMonthlyMissCount(calViewYear, calViewMonth);
+      document.getElementById('cal-stat-total').textContent = state.totalWorkouts;
+      document.getElementById('cal-stat-maxstreak').textContent = state.maxStreak;
+      document.getElementById('cal-stat-missed-month').textContent = `${monthMisses}/3`;
+    }
+
+    /*************************************************************************
+     * Вкладка 3: ИГРЫ — БОЙ С ПСАМИ (15 уровней, без перепрохождения!)
+     *************************************************************************/
+    function buildDogSVG(dog) {
+      const cx = 228, baseY = 152, s = dog.scale;
+      return `
+        <g id="fight-dog-group" transform="translate(${cx}, ${baseY}) scale(${s}) translate(${-cx}, ${-baseY})">
+          <ellipse cx="${cx}" cy="${baseY + 4}" rx="38" ry="7" fill="#000" opacity="0.45"/>
+          <path d="M${cx + 28} ${baseY - 36} Q${cx + 46} ${baseY - 52} ${cx + 42} ${baseY - 64}" stroke="${dog.dark}" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <rect x="${cx + 14}" y="${baseY - 32}" width="11" height="32" rx="5" fill="${dog.dark}"/>
+          <rect x="${cx - 24}" y="${baseY - 32}" width="11" height="32" rx="5" fill="${dog.color}" stroke="${dog.dark}" stroke-width="2"/>
+          <ellipse cx="${cx + 2}" cy="${baseY - 36}" rx="34" ry="20" fill="${dog.color}" stroke="${dog.dark}" stroke-width="2.2"/>
+          <path d="M${cx - 24} ${baseY - 48} L${cx - 14} ${baseY - 34}" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+          <ellipse cx="${cx - 28}" cy="${baseY - 52}" rx="20" ry="16" fill="${dog.color}" stroke="${dog.dark}" stroke-width="2.2"/>
+          <ellipse cx="${cx - 44}" cy="${baseY - 48}" rx="11" ry="8" fill="${dog.dark}"/>
+          <polygon points="${cx - 48},${baseY - 42} ${cx - 45},${baseY - 37} ${cx - 42},${baseY - 42}" fill="#ffffff"/>
+          <polygon points="${cx - 40},${baseY - 42} ${cx - 37},${baseY - 37} ${cx - 34},${baseY - 42}" fill="#ffffff"/>
+          <circle cx="${cx - 33}" cy="${baseY - 56}" r="3" fill="#ef4444"/>
+          <line x1="${cx - 40}" y1="${baseY - 62}" x2="${cx - 28}" y2="${baseY - 58}" stroke="#09090b" stroke-width="2.5"/>
+          <polygon points="${cx - 22},${baseY - 65} ${cx - 14},${baseY - 82} ${cx - 8},${baseY - 62}" fill="${dog.dark}"/>
+        </g>
+      `;
+    }
+
+    function renderFightSubgame() {
+      const dog = DOG_LEVELS[state.dogLevel - 1] || DOG_LEVELS[0];
+      const defeated = state.defeatedDogLevels.includes(dog.level);
+
+      document.getElementById('fight-level-title').textContent = `Уровень ${dog.level} / 15: ${dog.name}`;
+      document.getElementById('fight-reward-badge').textContent = defeated ? 'Побеждён ✅' : '+2 ⭐';
+      document.getElementById('fight-cat-muscles').textContent = `${Math.max(0.5, state.muscles).toFixed(1)} см`;
+      document.getElementById('fight-dog-hp').textContent = `${dog.hp.toFixed(1)} силы`;
+
+      const row = document.getElementById('fight-levels-row');
+      row.innerHTML = DOG_LEVELS.map(d => {
+        const done = state.defeatedDogLevels.includes(d.level);
+        const active = d.level === state.dogLevel;
+        return `
+          <button data-dog-lvl="${d.level}" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-extrabold border transition ${
+            active
+              ? 'bg-amber-500 text-slate-950 border-amber-300'
+              : done
+                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+                : 'bg-slate-800/80 text-slate-300 border-slate-700'
+          }">
+            ${done ? '✅ ' : ''}Ур.${d.level}
+          </button>
+        `;
+      }).join('');
+
+      row.querySelectorAll('[data-dog-lvl]').forEach(btn => {
+        btn.onclick = () => {
+          state.dogLevel = Number(btn.getAttribute('data-dog-lvl'));
+          saveState();
+          document.getElementById('fight-result-card').classList.add('hidden');
+          renderFightSubgame();
+        };
+      });
+
+      // Кнопка удара заблокирована, если пёс уже побеждён!
+      const strikeBtn = document.getElementById('fight-strike-btn');
+      if (defeated) {
+        strikeBtn.disabled = true;
+        strikeBtn.textContent = '✅ Пёс уже побеждён (перепройти нельзя)';
+        strikeBtn.className = 'w-full py-4 rounded-2xl bg-slate-800 border border-emerald-500/40 text-emerald-400 font-black text-sm cursor-not-allowed';
+      } else {
+        strikeBtn.disabled = false;
+        strikeBtn.textContent = '🥊 УДАР!';
+        strikeBtn.className = 'w-full py-4 rounded-2xl bg-gradient-to-r from-rose-600 via-orange-500 to-amber-500 hover:brightness-110 active:scale-[0.98] transition text-white font-black text-lg shadow-lg shadow-rose-600/30 tracking-wide';
+      }
+
+      const catSvg = buildAnatomicalCatSVG({
+        furColor: state.furColor,
+        muscles: state.muscles,
+        fat: state.fat,
+        totalWorkouts: state.totalWorkouts,
+        isEmaciated: state.isEmaciated,
+        equippedShirt: state.equippedShirt,
+        equippedShoes: state.equippedShoes,
+        cx: 78,
+        baseY: 158,
+        scale: 0.62,
+        uid: 'fight'
+      });
+      document.getElementById('fight-scene-svg').innerHTML = catSvg + buildDogSVG(dog);
+    }
+
+    function startFightLoop() {
+      if (fightRunning) return;
+      fightRunning = true;
+      const step = () => {
+        if (!fightRunning) return;
+        const dog = DOG_LEVELS[state.dogLevel - 1] || DOG_LEVELS[0];
+        const defeated = state.defeatedDogLevels.includes(dog.level);
+        if (!fightCooldown && !defeated) {
+          const speed = 1.55 + state.dogLevel * 0.12;
+          fightPowerPct += fightPowerDir * speed;
+          if (fightPowerPct >= 100) { fightPowerPct = 100; fightPowerDir = -1; }
+          if (fightPowerPct <= 0) { fightPowerPct = 0; fightPowerDir = 1; }
+
+          const fill = document.getElementById('power-bar-fill');
+          const marker = document.getElementById('power-bar-marker');
+          const pctEl = document.getElementById('fight-live-pct');
+          const powEl = document.getElementById('fight-live-power');
+
+          if (fill) fill.style.height = `${fightPowerPct}%`;
+          if (marker) marker.style.bottom = `calc(${fightPowerPct}% - 4px)`;
+          const roundedPct = Math.round(fightPowerPct);
+          const curPower = Math.max(0.5, state.muscles) * (roundedPct / 100);
+          if (pctEl) pctEl.textContent = `${roundedPct}%`;
+          if (powEl) powEl.textContent = `${curPower.toFixed(1)} силы`;
+        }
+        fightRafId = requestAnimationFrame(step);
+      };
+      fightRafId = requestAnimationFrame(step);
+    }
+
+    function stopFightLoop() {
+      fightRunning = false;
+      if (fightRafId) cancelAnimationFrame(fightRafId);
+    }
+
+    function handleFightStrike() {
+      const dog = DOG_LEVELS[state.dogLevel - 1] || DOG_LEVELS[0];
+      if (fightCooldown || state.defeatedDogLevels.includes(dog.level)) return;
+      fightCooldown = true;
+
+      const pct = Math.round(fightPowerPct);
+      const effectiveMuscles = Math.max(0.5, state.muscles);
+      const strikePower = Number((effectiveMuscles * (pct / 100)).toFixed(2));
+      const won = strikePower >= dog.hp;
+
+      const catEl = document.getElementById('cat-body-fight');
+      const dogEl = document.getElementById('fight-dog-group');
+      const arena = document.getElementById('fight-arena-box');
+
+      if (catEl) { catEl.classList.remove('cat-punch-anim'); void catEl.offsetWidth; catEl.classList.add('cat-punch-anim'); }
+      if (arena) { arena.classList.remove('arena-shake'); void arena.offsetWidth; arena.classList.add('arena-shake'); }
+
+      const resCard = document.getElementById('fight-result-card');
+      const resTitle = document.getElementById('fight-result-title');
+      const resDesc = document.getElementById('fight-result-desc');
+      resCard.classList.remove('hidden');
+
+      if (won) {
+        if (dogEl) dogEl.classList.add('dog-defeat-anim');
+        state.defeatedDogLevels.push(dog.level);
+        state.points += 2;
+        saveState();
+
+        resTitle.textContent = `🏆 ПОБЕДА! (${strikePower.toFixed(1)} ≥ ${dog.hp.toFixed(1)}) • +2 ⭐`;
+        resTitle.className = 'text-sm font-black text-emerald-400';
+        resDesc.textContent = dog.level < 15
+          ? 'Уровень пройден навсегда! Переходим к следующему псу...'
+          : 'Ты победил всех 15 псов района! Абсолютный чемпион!';
+
+        setTimeout(() => {
+          const nextUndefeated = DOG_LEVELS.find(d => !state.defeatedDogLevels.includes(d.level));
+          if (nextUndefeated) {
+            state.dogLevel = nextUndefeated.level;
+            saveState();
+          }
+          fightCooldown = false;
+          renderAll();
+        }, 950);
+      } else {
+        if (dogEl) { dogEl.classList.remove('dog-hit-anim'); void dogEl.offsetWidth; dogEl.classList.add('dog-hit-anim'); }
+        resTitle.textContent = `❌ НЕ ХВАТИЛО СИЛЫ (${strikePower.toFixed(1)} < ${dog.hp.toFixed(1)})`;
+        resTitle.className = 'text-sm font-black text-rose-400';
+        resDesc.textContent = 'Поймай процент выше или подкачай мышцы коту!';
+        setTimeout(() => { fightCooldown = false; }, 650);
+      }
+    }
+
+    /*************************************************************************
+     * Вкладка 3: ИГРЫ — БАСКЕТБОЛ 1 на 1
+     *************************************************************************/
+    function renderBasketballCourt() {
+      document.getElementById('bball-scored-num').textContent = `${state.bballScored} 🏀`;
+      document.getElementById('bball-blocked-num').textContent = `${state.bballBlocked} ✋`;
+
+      const pal = getFurPalette(state.furColor);
+      const courtSvg = document.getElementById('bball-court-svg');
+
+      courtSvg.innerHTML = `
+        <!-- Court Floor & 3-Point Arc -->
+        <rect x="0" y="0" width="360" height="110" fill="#0f172a"/>
+        <rect x="0" y="110" width="360" height="140" fill="#7c2d12" opacity="0.55"/>
+        <path d="M40,250 Q180,105 320,250" fill="none" stroke="#f8fafc" stroke-width="2.5" opacity="0.35"/>
+        <rect x="125" y="110" width="110" height="80" fill="#9a3412" opacity="0.4" stroke="#f8fafc" stroke-opacity="0.35" stroke-width="2"/>
+
+        <!-- Hoop Stand, Backboard & Rim -->
+        <rect x="175" y="36" width="10" height="76" fill="#475569"/>
+        <rect x="135" y="20" width="90" height="52" rx="4" fill="#e2e8f0" stroke="#334155" stroke-width="3"/>
+        <rect x="160" y="38" width="40" height="24" fill="none" stroke="#ef4444" stroke-width="2.5"/>
+        <!-- Rim & Net -->
+        <ellipse cx="180" cy="64" rx="18" ry="4.5" fill="none" stroke="#f97316" stroke-width="3.5"/>
+        <path d="M164,65 L169,86 L191,86 L196,65 M172,66 L175,86 M188,66 L185,86 M167,76 L193,76" stroke="#f8fafc" stroke-width="1.3" fill="none" opacity="0.8"/>
+
+        <!-- Defender Cat under Hoop -->
+        <g id="bball-defender" transform="translate(0, 0)">
+          <ellipse cx="180" cy="158" rx="22" ry="5" fill="#000" opacity="0.4"/>
+          <rect x="166" y="112" width="28" height="36" rx="10" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+          <text x="180" y="135" text-anchor="middle" fill="#fff" font-size="11" font-weight="900">99</text>
+          <circle cx="180" cy="100" r="14" fill="#475569" stroke="#1e293b" stroke-width="2"/>
+          <polygon points="168,91 165,78 176,87" fill="#475569" stroke="#1e293b" stroke-width="1.5"/>
+          <polygon points="192,91 195,78 184,87" fill="#475569" stroke="#1e293b" stroke-width="1.5"/>
+          <circle cx="175" cy="99" r="2.2" fill="#facc15"/>
+          <circle cx="185" cy="99" r="2.2" fill="#facc15"/>
+          <!-- Raised Blocking Arms -->
+          <line x1="166" y1="118" x2="152" y2="96" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+          <line x1="194" y1="118" x2="208" y2="96" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+        </g>
+
+        <!-- Player's Cat at Free-Throw Line -->
+        <g id="bball-player" transform="translate(0, 0)">
+          <ellipse cx="180" cy="236" rx="26" ry="6" fill="#000" opacity="0.45"/>
+          <rect x="164" y="186" width="32" height="42" rx="12" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2"/>
+          <circle cx="180" cy="172" r="15" fill="${pal.main}" stroke="${pal.dark}" stroke-width="2"/>
+          <polygon points="168,162 164,148 176,158" fill="${pal.main}" stroke="${pal.dark}" stroke-width="1.5"/>
+          <polygon points="192,162 196,148 184,158" fill="${pal.main}" stroke="${pal.dark}" stroke-width="1.5"/>
+          <circle cx="175" cy="171" r="2.2" fill="#0f172a"/>
+          <circle cx="185" cy="171" r="2.2" fill="#0f172a"/>
+        </g>
+
+        <!-- Basketball -->
+        <g id="bball-ball" transform="translate(202, 198)">
+          <circle cx="0" cy="0" r="11" fill="#f97316" stroke="#7c2d12" stroke-width="1.8"/>
+          <path d="M-10,0 L10,0 M0,-10 L0,10 M-7,-7 Q0,0 -7,7 M7,-7 Q0,0 7,7" stroke="#7c2d12" stroke-width="1.2" fill="none"/>
+        </g>
+      `;
+    }
+
+    function handleBasketballMove(playerSide) {
+      if (bballBusy) return;
+      bballBusy = true;
+
+      const defenderSide = Math.random() < 0.5 ? 'left' : 'right';
+      const scored = playerSide !== defenderSide;
+
+      const playerEl = document.getElementById('bball-player');
+      const defEl = document.getElementById('bball-defender');
+      const ballEl = document.getElementById('bball-ball');
+      const resEl = document.getElementById('bball-result-text');
+
+      const px = playerSide === 'left' ? -72 : 72;
+      const dx = defenderSide === 'left' ? -68 : 68;
+
+      if (playerEl) playerEl.setAttribute('transform', `translate(${px}, -14)`);
+      if (defEl) defEl.setAttribute('transform', `translate(${dx}, -18)`);
+
+      // Animate ball arc using requestAnimationFrame
+      const startX = 180 + px + (playerSide === 'left' ? -15 : 15);
+      const startY = 184;
+      const endX = scored ? 180 : (180 + dx);
+      const endY = scored ? 66 : 95;
+      const peakY = scored ? 14 : 62;
+      const duration = 520;
+      const t0 = performance.now();
+
+      function animBall(now) {
+        const p = Math.min(1, (now - t0) / duration);
+        // Quadratic Bezier arc
+        const inv = 1 - p;
+        const bx = inv * inv * startX + 2 * inv * p * ((startX + endX) / 2) + p * p * endX;
+        const by = inv * inv * startY + 2 * inv * p * peakY + p * p * endY;
+        const rot = p * 540;
+        if (ballEl) ballEl.setAttribute('transform', `translate(${bx.toFixed(1)}, ${by.toFixed(1)}) rotate(${rot.toFixed(0)})`);
+
+        if (p < 1) {
+          requestAnimationFrame(animBall);
+        } else {
+          if (scored) {
+            state.bballScored += 1;
+            state.points += 1;
+            saveState();
+            resEl.textContent = `🔥 ГОЛ! Защитник прыгнул ${defenderSide === 'left' ? 'влево' : 'вправо'}, а ты забросил! +1 ⭐`;
+            resEl.className = 'text-xs font-black text-emerald-400';
+          } else {
+            state.bballBlocked += 1;
+            saveState();
+            resEl.textContent = `✋ БЛОК! Защитник угадал сторону (${defenderSide === 'left' ? 'слева' : 'справа'}) и поймал мяч.`;
+            resEl.className = 'text-xs font-black text-rose-400';
+          }
+
+          setTimeout(() => {
+            bballBusy = false;
+            renderAll();
+          }, 700);
+        }
+      }
+      requestAnimationFrame(animBall);
+    }
+
+    function switchSubgame(sg) {
+      currentSubgame = sg;
+      const isFight = sg === 'fight';
+      document.getElementById('subgame-fight').classList.toggle('hidden', !isFight);
+      document.getElementById('subgame-bball').classList.toggle('hidden', isFight);
+
+      document.getElementById('subgame-btn-fight').className = `py-2.5 rounded-xl text-xs font-extrabold transition ${
+        isFight ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400'
+      }`;
+      document.getElementById('subgame-btn-bball').className = `py-2.5 rounded-xl text-xs font-extrabold transition ${
+        !isFight ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400'
+      }`;
+
+      if (currentTab === 'games' && isFight) startFightLoop();
+      else stopFightLoop();
+
+      if (!isFight) renderBasketballCourt();
+      else renderFightSubgame();
+    }
+
+    /*************************************************************************
+     * Вкладка 4: МАГАЗИН (Цены > 10 ⭐ кроме курицы, 6 вещей + Dunk Low Fog)
+     *************************************************************************/
+    function renderShopTab() {
+      document.getElementById('shop-points-display').textContent = `${state.points} ⭐`;
+      document.getElementById('shop-chicken-count').textContent = state.chickens;
+
+      const unlocked = state.totalWorkouts >= 7;
+      const unlockBadge = document.getElementById('shop-clothes-unlock-badge');
+      unlockBadge.textContent = unlocked ? '🔓 Открыто!' : `🔒 ${state.totalWorkouts} / 7 тренировок`;
+      unlockBadge.className = unlocked ? 'text-[11px] font-bold text-emerald-400' : 'text-[11px] font-bold text-amber-300';
+
+      const shirtsList = document.getElementById('shop-shirts-list');
+      shirtsList.innerHTML = SHIRT_ITEMS.map(item => {
+        const owned = state.ownedClothes.includes(item.id);
+        const equipped = state.equippedShirt === item.id;
+        let btn = '';
+        if (owned) {
+          btn = `<button data-shirt-equip="${item.id}" class="px-3.5 py-2 rounded-2xl font-extrabold text-xs shrink-0 ${equipped ? 'bg-slate-700 text-slate-200 border border-slate-500' : 'bg-emerald-500 text-slate-950'}">${equipped ? 'Снять' : 'Надеть'}</button>`;
+        } else if (!unlocked) {
+          btn = `<button disabled class="px-3 py-2 rounded-2xl bg-slate-900 border border-slate-700 text-slate-500 font-bold text-xs shrink-0">🔒 7 дн.</button>`;
+        } else {
+          btn = `<button data-shirt-buy="${item.id}" class="px-4 py-2 rounded-2xl bg-amber-500 text-slate-950 font-black text-sm shrink-0">${item.price} ⭐</button>`;
+        }
+        return `
+          <div class="bg-slate-800/80 border border-slate-700/70 rounded-3xl p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl border flex items-center justify-center text-2xl shrink-0 ${item.badgeColor}">${item.icon}</div>
+              <div>
+                <div class="font-extrabold text-white text-sm">${item.name}</div>
+                <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${item.desc}</div>
+              </div>
+            </div>
+            ${btn}
+          </div>
+        `;
+      }).join('');
+
+      // Shoes (Nike SB Dunk Low "Fog")
+      const shoesList = document.getElementById('shop-shoes-list');
+      shoesList.innerHTML = SHOE_ITEMS.map(item => {
+        const owned = state.ownedClothes.includes(item.id);
+        const equipped = state.equippedShoes === item.id;
+        const btn = owned
+          ? `<button data-shoe-equip="${item.id}" class="px-3.5 py-2 rounded-2xl font-extrabold text-xs shrink-0 ${equipped ? 'bg-slate-700 text-slate-200 border border-slate-500' : 'bg-emerald-500 text-slate-950'}">${equipped ? 'Снять' : 'Надеть'}</button>`
+          : `<button data-shoe-buy="${item.id}" class="px-4 py-2 rounded-2xl bg-amber-500 text-slate-950 font-black text-sm shrink-0">${item.price} ⭐</button>`;
+        return `
+          <div class="bg-slate-800/80 border border-slate-700/70 rounded-3xl p-3.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-12 rounded-2xl bg-zinc-950 border border-amber-500/40 flex items-center justify-center shrink-0">
+                ${buildDunkFogCardSVG()}
+              </div>
+              <div>
+                <div class="font-extrabold text-white text-sm">${item.name}</div>
+                <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${item.desc}</div>
+              </div>
+            </div>
+            ${btn}
+          </div>
+        `;
+      }).join('');
+
+      shirtsList.querySelectorAll('[data-shirt-buy]').forEach(b => {
+        b.onclick = () => {
+          const id = b.getAttribute('data-shirt-buy');
+          const item = SHIRT_ITEMS.find(i => i.id === id);
+          if (state.points < item.price) return;
+          state.points -= item.price;
+          state.ownedClothes.push(id);
+          state.equippedShirt = id;
+          saveState(); renderAll();
+        };
+      });
+      shirtsList.querySelectorAll('[data-shirt-equip]').forEach(b => {
+        b.onclick = () => {
+          const id = b.getAttribute('data-shirt-equip');
+          state.equippedShirt = state.equippedShirt === id ? null : id;
+          saveState(); renderAll();
+        };
+      });
+      shoesList.querySelectorAll('[data-shoe-buy]').forEach(b => {
+        b.onclick = () => {
+          const id = b.getAttribute('data-shoe-buy');
+          const item = SHOE_ITEMS.find(i => i.id === id);
+          if (state.points < item.price) return;
+          state.points -= item.price;
+          state.ownedClothes.push(id);
+          state.equippedShoes = id;
+          saveState(); renderAll();
+        };
+      });
+      shoesList.querySelectorAll('[data-shoe-equip]').forEach(b => {
+        b.onclick = () => {
+          const id = b.getAttribute('data-shoe-equip');
+          state.equippedShoes = state.equippedShoes === id ? null : id;
+          saveState(); renderAll();
+        };
+      });
+    }
+
+    /*************************************************************************
+     * Вкладка 5: КОПИЛКА
+     *************************************************************************/
+    function renderSavingsTab() {
+      document.getElementById('savings-balance-big').textContent = formatRubles(state.money);
+      const nextTier = HOME_TIERS.find(t => state.money < t.min);
+      const goalEl = document.getElementById('savings-next-goal-text');
+      goalEl.innerHTML = nextTier
+        ? `До «${nextTier.name}»: <span class="font-bold text-amber-300">${formatRubles(nextTier.min - state.money)}</span>`
+        : `<span class="font-bold text-emerald-300">🏆 Кот живёт в элитном районе!</span>`;
+
+      document.getElementById('savings-roadmap').innerHTML = HOME_TIERS.map(t => {
+        const reached = state.money >= t.min;
+        const pct = t.min === 0 ? 100 : Math.min(100, Math.round((state.money / t.min) * 100));
+        return `
+          <div class="p-3 rounded-2xl border ${reached ? 'bg-emerald-500/10 border-emerald-500/40' : 'bg-slate-900/70 border-slate-800'}">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="${reached ? 'text-emerald-300' : 'text-slate-300'}">${t.icon} ${t.name}</span>
+              <span class="${reached ? 'text-emerald-400' : 'text-slate-400'}">${t.min === 0 ? 'Старт' : formatRubles(t.min)}</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full mt-2 overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500 ${reached ? 'bg-emerald-400' : 'bg-indigo-500'}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const hist = document.getElementById('savings-history-list');
+      hist.innerHTML = state.savingsHistory.length
+        ? state.savingsHistory.slice(0, 12).map(e => `
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-700/50 last:border-0">
+              <div><div class="font-bold text-slate-200">${e.label}</div><div class="text-[10px] text-slate-500">${e.date}</div></div>
+              <div class="font-black ${e.delta > 0 ? 'text-emerald-400' : 'text-rose-400'}">${e.delta > 0 ? '+' : ''}${formatRubles(e.delta)}</div>
+            </div>
+          `).join('')
+        : `<div class="text-slate-500 text-center py-2">Пока нет операций</div>`;
+    }
+
+    function updateSavings(mode, explicitVal = null) {
+      const input = document.getElementById('savings-amount-input');
+      const val = explicitVal !== null ? explicitVal : parseFloat(input.value);
+      if (isNaN(val) || val < 0) return;
+
+      const prevMoney = state.money;
+      let delta = 0, label = '';
+
+      if (mode === 'add') {
+        if (val === 0) return;
+        state.money += val; delta = val; label = 'Пополнение';
+      } else if (mode === 'sub') {
+        if (val === 0) return;
+        state.money = Math.max(0, state.money - val); delta = state.money - prevMoney; label = 'Снятие';
+      } else {
+        state.money = val; delta = val - prevMoney; label = 'Реальная сумма';
+      }
+
+      const dateStr = parseDateKey(getTodayKey()).toLocaleDateString('ru-RU', { timeZone: 'UTC' });
+      state.savingsHistory.unshift({ date: dateStr, delta, label });
+      if (state.savingsHistory.length > 20) state.savingsHistory.pop();
+      if (explicitVal === null) input.value = '';
+      saveState(); renderAll();
+    }
+
+    /*************************************************************************
+     * Навигация, Онбординг и События
+     *************************************************************************/
+    function switchTab(tab) {
+      currentTab = tab;
+      ['home', 'calendar', 'games', 'shop', 'savings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tab;
+        btn.className = `nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition ${
+          active ? 'text-amber-400 bg-amber-500/12' : 'text-slate-400'
+        }`;
+      });
+
+      if (tab === 'games' && currentSubgame === 'fight') startFightLoop();
+      else stopFightLoop();
+
+      renderAll();
+      if (tab === 'home') setTimeout(() => threeEngine.resize(), 40);
+    }
+
+    function renderAll() {
+      if (!state.initialized) {
+        document.getElementById('onboarding-screen').classList.remove('hidden');
+        document.getElementById('main-app').classList.add('hidden');
+        document.getElementById('bad-ending-screen').classList.add('hidden');
+        document.getElementById('onboarding-cat-preview').innerHTML = buildAnatomicalCatSVG({
+          furColor: selectedOnboardingColor, muscles: -3.0, cx: 110, baseY: 196, scale: 0.92, uid: 'onb'
+        });
+        return;
+      }
+
+      if (state.catLeft) {
+        document.getElementById('onboarding-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.add('hidden');
+        document.getElementById('bad-ending-screen').classList.remove('hidden');
+        document.getElementById('bad-ending-cat-name').textContent = state.catName;
+        const cat = buildAnatomicalCatSVG({ furColor: state.furColor, muscles: -2, fat: 12, cx: 130, baseY: 202, scale: 0.88, uid: 'bad' });
+        const snacks = `
+          <g transform="translate(32, 130) rotate(-8)"><line x1="16" y1="0" x2="22" y2="-16" stroke="#fff" stroke-width="3"/><rect x="4" y="0" width="26" height="38" rx="4" fill="#f97316"/><text x="17" y="22" text-anchor="middle" fill="#fff" font-size="7" font-weight="900">СОК</text></g>
+          <g transform="translate(188, 126) rotate(10)"><rect x="0" y="0" width="38" height="48" rx="6" fill="#ef4444"/><rect x="4" y="14" width="30" height="16" rx="3" fill="#facc15"/><text x="19" y="25" text-anchor="middle" fill="#991b1b" font-size="6.5" font-weight="900">ЧИПСЫ</text></g>
+        `;
+        document.getElementById('bad-ending-svg').innerHTML = cat + snacks;
+        return;
+      }
+
+      document.getElementById('onboarding-screen').classList.add('hidden');
+      document.getElementById('bad-ending-screen').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+
+      renderHomeTab();
+      renderCalendarTab();
+      renderFightSubgame();
+      renderBasketballCourt();
+      renderShopTab();
+      renderSavingsTab();
+    }
+
+    function initOnboardingUI() {
+      const grid = document.getElementById('color-picker-grid');
+      grid.innerHTML = '';
+      FUR_COLORS.forEach(c => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-2xl border flex items-center gap-2 transition active:scale-95 ${
+          selectedOnboardingColor === c.id ? 'bg-slate-800 border-amber-400 ring-2 ring-amber-400/30' : 'bg-slate-800/50 border-slate-700'
+        }`;
+        btn.innerHTML = `<span class="w-4 h-4 rounded-full border border-white/20 shrink-0" style="background:${c.main}"></span><span class="text-xs font-bold text-slate-200 truncate">${c.name}</span>`;
+        btn.onclick = () => { selectedOnboardingColor = c.id; initOnboardingUI(); renderAll(); };
+        grid.appendChild(btn);
+      });
+    }
+
+    function bindEvents() {
+      document.getElementById('start-journey-btn').onclick = () => {
+        const name = document.getElementById('cat-name-input').value.trim();
+        const errEl = document.getElementById('onboarding-name-error');
+        if (!name) { errEl.classList.remove('hidden'); return; }
+        errEl.classList.add('hidden');
+        state = createDefaultState();
+        state.initialized = true;
+        state.catName = name;
+        state.furColor = selectedOnboardingColor;
+        state.lastActiveDate = getTodayKey();
+        saveState();
+        switchTab('home');
+      };
+
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.onclick = () => switchTab(b.getAttribute('data-tab'));
+      });
+
+      // Subgame Switcher
+      document.getElementById('subgame-btn-fight').onclick = () => switchSubgame('fight');
+      document.getElementById('subgame-btn-bball').onclick = () => switchSubgame('bball');
+
+      document.getElementById('fight-strike-btn').onclick = handleFightStrike;
+      document.getElementById('bball-left-btn').onclick = () => handleBasketballMove('left');
+      document.getElementById('bball-right-btn').onclick = () => handleBasketballMove('right');
+
+      document.getElementById('cal-prev-btn').onclick = () => {
+        calViewMonth--; if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+        renderCalendarTab();
+      };
+      document.getElementById('cal-next-btn').onclick = () => {
+        calViewMonth++; if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+        renderCalendarTab();
+      };
+
+      document.getElementById('buy-chicken-btn').onclick = () => {
+        if (state.points < 1) return;
+        state.points -= 1; state.chickens += 2; saveState(); renderAll();
+      };
+
+      document.getElementById('savings-add-btn').onclick = () => updateSavings('add');
+      document.getElementById('savings-sub-btn').onclick = () => updateSavings('sub');
+      document.getElementById('savings-set-btn').onclick = () => updateSavings('set');
+      document.querySelectorAll('.quick-add-btn').forEach(b => {
+        b.onclick = () => updateSavings('add', Number(b.getAttribute('data-quick-add')));
+      });
+
+      // Settings Modal (Strict UTC+5, only Reset button)
+      const settingsModal = document.getElementById('settings-modal');
+      document.getElementById('open-settings-btn').onclick = () => {
+        const { hours, minutes } = getUTC5Components();
+        document.getElementById('modal-cat-name').textContent = state.catName;
+        document.getElementById('modal-utc5-time').textContent = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+        document.getElementById('modal-day-status').textContent = isNightTime() ? '🌙 Ночь (22:00–06:00)' : '☀️ День (06:01–21:59)';
+        document.getElementById('modal-workouts').textContent = state.totalWorkouts;
+        settingsModal.classList.remove('hidden');
+      };
+      document.getElementById('close-settings-btn').onclick = () => settingsModal.classList.add('hidden');
+
+      const confirmModal = document.getElementById('confirm-reset-modal');
+      document.getElementById('request-reset-btn').onclick = () => {
+        settingsModal.classList.add('hidden'); confirmModal.classList.remove('hidden');
+      };
+      document.getElementById('cancel-reset-btn').onclick = () => confirmModal.classList.add('hidden');
+      document.getElementById('confirm-reset-btn').onclick = () => {
+        localStorage.removeItem(STORAGE_KEY);
+        LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
+        state = createDefaultState();
+        confirmModal.classList.add('hidden');
+        initOnboardingUI(); renderAll();
+      };
+
+      document.getElementById('adopt-new-cat-btn').onclick = () => {
+        localStorage.removeItem(STORAGE_KEY);
+        state = createDefaultState();
+        initOnboardingUI(); renderAll();
+      };
+
+      const flameModal = document.getElementById('flame-modal');
+      document.getElementById('flame-info-btn').onclick = () => flameModal.classList.remove('hidden');
+      document.getElementById('close-flame-btn').onclick = () => flameModal.classList.add('hidden');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      processElapsedDays();
+      const { year, month } = getUTC5Components();
+      calViewYear = year;
+      calViewMonth = month;
+      threeEngine.init();
+      initOnboardingUI();
+      bindEvents();
+      switchTab('home');
+
+      // Автообновление времени UTC+5 и смены дня/ночи раз в минуту
+      setInterval(() => {
+        if (state.initialized && !state.catLeft) renderHomeTab();
+      }, 60000);
+    });
+  </script>
+</body>
+</html>
